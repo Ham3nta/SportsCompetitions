@@ -32,7 +32,7 @@ namespace SportsCompetitions
                         break;
 
                     case "2":
-                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        ShowTabulationTable();
                         Pause();
                         break;
 
@@ -77,6 +77,25 @@ namespace SportsCompetitions
             Console.WriteLine("7. DateTime дата");
             Console.WriteLine("8. bool чи дискваліфікований");
             Console.WriteLine("\nПідсумкова величина: медальний залік по командах.");
+        }
+
+        static void ShowTabulationTable()
+        {
+            Console.WriteLine("=== Табулювання: нарахування рейтингових очок за дистанцію ===");
+            Console.WriteLine("Формула: Очки = Дистанція * 12.5 + Sqrt(Дистанція) * 10\n");
+
+            double from = 1.0;
+            double to = 5.5;
+            double step = 0.5;
+
+            Console.WriteLine($"{"Дистанція (км)",-18} {"Рейтингові очки",18}");
+            Console.WriteLine(new string('-', 37));
+
+            for (double distance = from; distance <= to + 1e-9; distance += step)
+            {
+                double points = distance * 12.5 + Math.Sqrt(distance) * 10.0;
+                Console.WriteLine($"{distance,18:F2} {points,18:F2}");
+            }
         }
     }
 }
