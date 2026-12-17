@@ -304,38 +304,102 @@ namespace SportsCompetitions
             catch (IOException e)
             {
                 Console.WriteLine($"Не вдалося прочитати файл: {e.Message}");
+                Console.WriteLine("Можливо, файл records.csv відкритий в іншій програмі.");
                 return false;
             }
 
             int startRow = 0;
+            bool headerSkipped = false;
             for (int i = 0; i < lines.Length; i++)
             {
                 if (lines[i].Trim().Length == 0) continue;
                 string[] firstParts = SplitCsvLine(lines[i]);
                 if (firstParts.Length > 0 && !int.TryParse(firstParts[0].Trim(), out _))
+                {
                     startRow = i + 1;
+                    headerSkipped = true;
+                }
                 else
+                {
                     startRow = i;
+                }
                 break;
             }
 
-            int accepted = 0;
+            int totalRead = 0, accepted = 0, rejected = 0;
+            string[] rejectReasons = new string[200];
+
             for (int i = startRow; i < lines.Length; i++)
             {
                 if (lines[i].Trim().Length == 0) continue;
-                if (count == capacity) break;
+                totalRead++;
+                int lineNum = i + 1;
+
+                if (count == capacity)
+                {
+                    if (rejected < rejectReasons.Length)
+                        rejectReasons[rejected] = $"рядок {lineNum}: сховище переповнене (максимум {capacity} записів)";
+                    rejected++;
+                    continue;
+                }
 
                 string[] p = SplitCsvLine(lines[i]);
-                if (p.Length != 10) continue;
+                if (p.Length != 10)
+                {
+                    if (rejected < rejectReasons.Length)
+                        rejectReasons[rejected] = $"рядок {lineNum}: полів {p.Length} замість 10";
+                    rejected++;
+                    continue;
+                }
 
-                if (!int.TryParse(p[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || id <= 0) continue;
-                if (!int.TryParse(p[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int st) || st < 1 || st > 9999) continue;
-                if (!int.TryParse(p[4].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int dc) || dc < 1) continue;
-                if (!DateTime.TryParseExact(p[8].Trim(), "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dt)) continue;
-                if (!TryParseFlag(p[9], out bool dsq)) continue;
+                if (!int.TryParse(p[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || id <= 0)
+                {
+                    if (rejected < rejectReasons.Length)
+                        rejectReasons[rejected] = $"рядок {lineNum}: номер «{p[0].Trim()}» не є додатним цілим числом";
+                    rejected++;
+                    continue;
+                }
+
+                if (!int.TryParse(p[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int st) || st < 1 || st > 9999)
+                {
+                    if (rejected < rejectReasons.Length)
+                        rejectReasons[rejected] = $"рядок {lineNum}: стартовий номер «{p[1].Trim()}» поза межами 1–9999";
+                    rejected++;
+                    continue;
+                }
+
+                if (!int.TryParse(p[4].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int dc) || dc < 1)
+                {
+                    if (rejected < rejectReasons.Length)
+                        rejectReasons[rejected] = $"рядок {lineNum}: код дисципліни «{p[4].Trim()}» не є числом";
+                    rejected++;
+                    continue;
+                }
+
+                if (!DateTime.TryParseExact(p[8].Trim(), "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dt))
+                {
+                    if (rejected < rejectReasons.Length)
+                        rejectReasons[rejected] = $"рядок {lineNum}: дата «{p[8].Trim()}» некоректна (очікується дд.мм.рррр)";
+                    rejected++;
+                    continue;
+                }
+
+                if (!TryParseFlag(p[9], out bool dsq))
+                {
+                    if (rejected < rejectReasons.Length)
+                        rejectReasons[rejected] = $"рядок {lineNum}: ознака дискваліфікації «{p[9].Trim()}» не розпізнана";
+                    rejected++;
+                    continue;
+                }
 
                 string ln = Normalize(p[2]), tm = Normalize(p[3]), rs = Normalize(p[6]), pl = Normalize(p[7]);
-                if (ln.Length == 0 || tm.Length == 0 || rs.Length == 0 || pl.Length == 0) continue;
+                if (ln.Length == 0 || tm.Length == 0 || rs.Length == 0 || pl.Length == 0)
+                {
+                    if (rejected < rejectReasons.Length)
+                        rejectReasons[rejected] = $"рядок {lineNum}: одне з обов'язкових текстових полів порожнє";
+                    rejected++;
+                    continue;
+                }
 
                 ids[count] = nextId++;
                 startNumbers[count] = st;
@@ -350,7 +414,14 @@ namespace SportsCompetitions
                 accepted++;
             }
 
-            Console.WriteLine($"Імпортовано записів: {accepted}.");
+            Console.WriteLine("=== Звіт про імпорт CSV ===");
+            if (headerSkipped) Console.WriteLine("Заголовок файлу розпізнано та пропущено.");
+            Console.WriteLine($"Прочитано рядків даних: {totalRead}");
+            Console.WriteLine($"Прийнято: {accepted}");
+            Console.WriteLine($"Відкинуто: {rejected}");
+            for (int i = 0; i < rejected && i < rejectReasons.Length; i++)
+                Console.WriteLine($"  {rejectReasons[i]}");
+
             return accepted > 0;
         }
 
