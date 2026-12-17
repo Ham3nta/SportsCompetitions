@@ -1,1 +1,82 @@
-﻿Console.WriteLine("Hello, World!");
+﻿using System;
+using System.Text;
+
+namespace SportsCompetitions
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            Console.InputEncoding = Encoding.UTF8;
+
+            bool running = true;
+
+            while (running)
+            {
+                Console.WriteLine("=== Спортивні змагання ===");
+                Console.WriteLine("1 - Довідка про застосунок");
+                Console.WriteLine("2 - Табулювання функції (очки за дистанцію)");
+                Console.WriteLine("3 - Таблиця з двома входами (медальний залік команд)");
+                Console.WriteLine("0 - Вихід");
+                Console.Write("Ваш вибір: ");
+
+                string choice = Console.ReadLine();
+                Console.WriteLine();
+
+                switch (choice)
+                {
+                    case "1":
+                        ShowAbout();
+                        Pause();
+                        break;
+
+                    case "2":
+                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        Pause();
+                        break;
+
+                    case "3":
+                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        Pause();
+                        break;
+
+                    case "0":
+                        running = false;
+                        Console.WriteLine("Роботу завершено. До побачення!");
+                        break;
+
+                    default:
+                        Console.WriteLine("Помилка: немає такого пункту меню. Спробуйте ще раз.");
+                        Pause();
+                        break;
+                }
+            }
+        }
+
+        static void Pause()
+        {
+            Console.WriteLine("\nНатисніть будь-яку клавішу для повернення в меню...");
+            Console.ReadKey(true);
+            Console.Clear();
+        }
+
+        static void ShowAbout()
+        {
+            Console.WriteLine("=== Довідка ===");
+            Console.WriteLine("Тема проєкту: 31. Спортивні змагання");
+            Console.WriteLine("Сутності: Користувач, Результат учасника, Дисципліна (довідник)");
+            Console.WriteLine("Головна сутність: Результат учасника (Полів: 8)");
+            Console.WriteLine("\nПерелік полів запису:");
+            Console.WriteLine("1. int стартовий номер");
+            Console.WriteLine("2. string прізвище");
+            Console.WriteLine("3. string команда");
+            Console.WriteLine("4. int код — дисципліна (з довідника)");
+            Console.WriteLine("5. string час або результат");
+            Console.WriteLine("6. string місце");
+            Console.WriteLine("7. DateTime дата");
+            Console.WriteLine("8. bool чи дискваліфікований");
+            Console.WriteLine("\nПідсумкова величина: медальний залік по командах.");
+        }
+    }
+}
