@@ -37,7 +37,7 @@ namespace SportsCompetitions
                         break;
 
                     case "3":
-                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        ShowTwoWayTable();
                         Pause();
                         break;
 
@@ -95,6 +95,38 @@ namespace SportsCompetitions
             {
                 double points = distance * 12.5 + Math.Sqrt(distance) * 10.0;
                 Console.WriteLine($"{distance,18:F2} {points,18:F2}");
+            }
+        }
+
+        static void ShowTwoWayTable()
+        {
+            Console.WriteLine("=== Таблиця очок: Команди x Дисципліни ===");
+
+            int rows = 4;
+            int cols = 5;
+
+            Console.Write($"{"Команда \\ Дисц.",-18}");
+            for (int col = 1; col <= cols; col++)
+            {
+                Console.Write($"{"Дисц. " + col,10}");
+            }
+            Console.WriteLine($"{"Разом",12}");
+
+            Console.WriteLine(new string('-', 18 + cols * 10 + 12));
+
+            for (int row = 1; row <= rows; row++)
+            {
+                Console.Write($"{"Команда " + row,-18}");
+                int rowSum = 0;
+
+                for (int col = 1; col <= cols; col++)
+                {
+                    int score = (row * 3 + col * 2) % 10 + 1;
+                    rowSum += score;
+                    Console.Write($"{score,10}");
+                }
+
+                Console.WriteLine($"{rowSum,12}");
             }
         }
     }
