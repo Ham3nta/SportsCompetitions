@@ -30,6 +30,8 @@ namespace SportsCompetitions
             bool[] discActive = new bool[DiscCapacity];
             int discCount = 0, nextDiscId = 1;
 
+            bool hasUnsavedChanges = false;
+
             Console.WriteLine("=== Ініціалізація файлового сховища ===");
             Console.WriteLine($"Шлях до файлів: {AppContext.BaseDirectory}");
             LoadAllData(
@@ -55,11 +57,19 @@ namespace SportsCompetitions
                             Console.WriteLine($"Вітаємо, {fullNames[currentUserIdx]} ({roles[currentUserIdx]})!");
                     }
                     else if (authChoice == "2")
-                        RegisterUser(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId, UserCapacity);
+                    {
+                        if (RegisterUser(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId, UserCapacity))
+                            hasUnsavedChanges = true;
+                    }
                     else if (authChoice == "3")
                         RunSymbolCodeExperiment();
                     else if (authChoice == "0")
                     {
+                        ConfirmExitAndSave(
+                            ref hasUnsavedChanges,
+                            discIds, discNames, discActive, discCount,
+                            ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count,
+                            userIds, logins, hashes, fullNames, roles, userActive, userCount);
                         running = false;
                         Console.WriteLine("Роботу завершено.");
                         break;
@@ -72,7 +82,7 @@ namespace SportsCompetitions
                 }
 
                 string role = roles[currentUserIdx];
-                ShowMenu(logins[currentUserIdx], role);
+                ShowMenu(logins[currentUserIdx], role, hasUnsavedChanges);
                 string choice = Normalize(Console.ReadLine());
                 Console.WriteLine();
 
@@ -82,23 +92,29 @@ namespace SportsCompetitions
                         PrintAllResults(ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count, discIds, discNames, discCount);
                         break;
                     case "2":
-                        AddParticipantResult(role, ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, ref count, ref nextId, Capacity, discIds, discNames, discActive, discCount);
+                        if (AddParticipantResult(role, ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, ref count, ref nextId, Capacity, discIds, discNames, discActive, discCount))
+                            hasUnsavedChanges = true;
                         break;
                     case "3":
                         SearchResultsMenu(ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count, discIds, discNames, discCount);
                         break;
                     case "4":
-                        EditParticipantResult(role, ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count, discIds, discNames, discActive, discCount);
+                        if (EditParticipantResult(role, ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count, discIds, discNames, discActive, discCount))
+                            hasUnsavedChanges = true;
                         break;
                     case "5":
-                        DeleteParticipantResult(role, ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, ref count);
+                        if (DeleteParticipantResult(role, ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, ref count))
+                            hasUnsavedChanges = true;
                         break;
                     case "6":
                         RunPivotTable(disciplineCodes, places, disqualified, dates, count, discIds, discNames, discCount);
                         break;
                     case "7":
                         if (RequireAdmin(role))
-                            SaveAllData(discIds, discNames, discActive, discCount, ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count, userIds, logins, hashes, fullNames, roles, userActive, userCount);
+                        {
+                            if (SaveAllData(discIds, discNames, discActive, discCount, ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count, userIds, logins, hashes, fullNames, roles, userActive, userCount))
+                                hasUnsavedChanges = false;
+                        }
                         break;
                     case "8":
                         if (RequireAdmin(role))
@@ -106,10 +122,12 @@ namespace SportsCompetitions
                             string curLogin = logins[currentUserIdx];
                             LoadAllData(discIds, discNames, discActive, ref discCount, ref nextDiscId, DiscCapacity, ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, ref count, ref nextId, Capacity, userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId, UserCapacity);
                             currentUserIdx = FindLoginIndex(logins, userCount, curLogin);
+                            hasUnsavedChanges = false;
                         }
                         break;
                     case "9":
-                        ManageDisciplinesMenu(role, discIds, discNames, discActive, ref discCount, ref nextDiscId, DiscCapacity);
+                        if (ManageDisciplinesMenu(role, discIds, discNames, discActive, ref discCount, ref nextDiscId, DiscCapacity))
+                            hasUnsavedChanges = true;
                         break;
                     case "10":
                         if (RequireAdmin(role))
@@ -117,6 +135,7 @@ namespace SportsCompetitions
                             if (discCount == 0)
                                 SeedSampleDisciplines(discIds, discNames, discActive, ref discCount, ref nextDiscId, DiscCapacity);
                             SeedSampleResults(ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, ref count, ref nextId, Capacity);
+                            hasUnsavedChanges = true;
                         }
                         break;
                     case "11":
@@ -129,13 +148,19 @@ namespace SportsCompetitions
                         RunSymbolCodeExperiment();
                         break;
                     case "14":
-                        ChangePassword(hashes, currentUserIdx);
+                        if (ChangePassword(hashes, currentUserIdx))
+                            hasUnsavedChanges = true;
                         break;
                     case "15":
                         Console.WriteLine($"Ви вийшли з облікового запису {logins[currentUserIdx]}.");
                         currentUserIdx = -1;
                         break;
                     case "0":
+                        ConfirmExitAndSave(
+                            ref hasUnsavedChanges,
+                            discIds, discNames, discActive, discCount,
+                            ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count,
+                            userIds, logins, hashes, fullNames, roles, userActive, userCount);
                         running = false;
                         Console.WriteLine("Роботу завершено.");
                         continue;
@@ -144,6 +169,20 @@ namespace SportsCompetitions
                         break;
                 }
                 Pause();
+            }
+        }
+
+        static void ConfirmExitAndSave(
+            ref bool hasUnsavedChanges,
+            int[] discIds, string[] discNames, bool[] discActive, int discCount,
+            int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes, string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count,
+            int[] userIds, string[] logins, int[] hashes, string[] fullNames, string[] roles, bool[] userActive, int userCount)
+        {
+            if (!hasUnsavedChanges) return;
+            if (ReadYesNo("Є незбережені зміни. Зберегти перед виходом? (так/ні): "))
+            {
+                if (SaveAllData(discIds, discNames, discActive, discCount, ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count, userIds, logins, hashes, fullNames, roles, userActive, userCount))
+                    hasUnsavedChanges = false;
             }
         }
 
@@ -163,9 +202,10 @@ namespace SportsCompetitions
             Console.Clear();
         }
 
-        static void ShowMenu(string login, string role)
+        static void ShowMenu(string login, string role, bool unsaved)
         {
-            Console.WriteLine($"=== Спортивні змагання | {login} ({role}) ===");
+            string mark = unsaved ? " [є незбережені зміни]" : "";
+            Console.WriteLine($"=== Спортивні змагання | {login} ({role}){mark} ===");
             Console.WriteLine("1 - Показати всі записи");
             if (IsAdmin(role)) Console.WriteLine("2 - Додати запис");
             Console.WriteLine("3 - Пошук записів");
@@ -408,14 +448,15 @@ namespace SportsCompetitions
             Console.WriteLine($"Завантажено користувачів: {userCount} (пропущено: {skipped}).");
         }
 
-        static void SaveAllData(
+        static bool SaveAllData(
             int[] discIds, string[] discNames, bool[] discActive, int discCount,
             int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes, string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count,
             int[] userIds, string[] logins, int[] hashes, string[] fullNames, string[] roles, bool[] userActive, int userCount)
         {
-            SaveDisciplines(discIds, discNames, discActive, discCount);
-            SaveRecords(ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count);
-            SaveUsers(userIds, logins, hashes, fullNames, roles, userActive, userCount);
+            bool a = SaveDisciplines(discIds, discNames, discActive, discCount);
+            bool b = SaveRecords(ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count);
+            bool c = SaveUsers(userIds, logins, hashes, fullNames, roles, userActive, userCount);
+            return a && b && c;
         }
 
         static void LoadAllData(
@@ -473,19 +514,20 @@ namespace SportsCompetitions
             return -1;
         }
 
-        static void RegisterUser(int[] userIds, string[] logins, int[] hashes, string[] fullNames, string[] roles, bool[] userActive, ref int userCount, ref int nextUserId, int cap)
+        static bool RegisterUser(int[] userIds, string[] logins, int[] hashes, string[] fullNames, string[] roles, bool[] userActive, ref int userCount, ref int nextUserId, int cap)
         {
-            if (userCount == cap) { Console.WriteLine("Сховище користувачів заповнене."); return; }
+            if (userCount == cap) { Console.WriteLine("Сховище користувачів заповнене."); return false; }
             string login = ReadValidatedText("Логін (3–20 символів): ", 3, 20, 3);
-            if (FindLoginIndex(logins, userCount, login) != -1) { Console.WriteLine("Такий логін уже зайнятий."); return; }
+            if (FindLoginIndex(logins, userCount, login) != -1) { Console.WriteLine("Такий логін уже зайнятий."); return false; }
             string pass = ReadPassword("Пароль (мін. 4 символи): ");
-            if (pass.Length < 4) { Console.WriteLine("Пароль закороткий."); return; }
+            if (pass.Length < 4) { Console.WriteLine("Пароль закороткий."); return false; }
             string fullName = ReadValidatedText("Прізвище та ім'я: ", 2, 40, 1);
 
             userIds[userCount] = nextUserId++; logins[userCount] = login; hashes[userCount] = PasswordHash(pass);
             fullNames[userCount] = fullName; roles[userCount] = "користувач"; userActive[userCount] = true;
             userCount++;
             Console.WriteLine($"Користувача «{login}» створено.");
+            return true;
         }
 
         static int LoginUser(string[] logins, int[] hashes, bool[] userActive, int userCount)
@@ -498,14 +540,15 @@ namespace SportsCompetitions
             return -1;
         }
 
-        static void ChangePassword(int[] hashes, int idx)
+        static bool ChangePassword(int[] hashes, int idx)
         {
-            if (PasswordHash(ReadPassword("Поточний пароль: ")) != hashes[idx]) { Console.WriteLine("Неправильний поточний пароль."); return; }
+            if (PasswordHash(ReadPassword("Поточний пароль: ")) != hashes[idx]) { Console.WriteLine("Неправильний поточний пароль."); return false; }
             string p1 = ReadPassword("Новий пароль (мін. 4 символи): ");
-            if (p1.Length < 4) { Console.WriteLine("Пароль закороткий."); return; }
-            if (p1 != ReadPassword("Повторіть новий пароль: ")) { Console.WriteLine("Паролі не збігаються."); return; }
+            if (p1.Length < 4) { Console.WriteLine("Пароль закороткий."); return false; }
+            if (p1 != ReadPassword("Повторіть новий пароль: ")) { Console.WriteLine("Паролі не збігаються."); return false; }
             hashes[idx] = PasswordHash(p1);
             Console.WriteLine("Пароль змінено.");
+            return true;
         }
 
         static void RunSymbolCodeExperiment()
@@ -548,9 +591,9 @@ namespace SportsCompetitions
             }
         }
 
-        static void ManageDisciplinesMenu(string role, int[] discIds, string[] discNames, bool[] discActive, ref int discCount, ref int nextDiscId, int cap)
+        static bool ManageDisciplinesMenu(string role, int[] discIds, string[] discNames, bool[] discActive, ref int discCount, ref int nextDiscId, int cap)
         {
-            if (!RequireAdmin(role)) return;
+            if (!RequireAdmin(role)) return false;
             Console.Write("1 - Список | 2 - Додати | 3 - Вимкнути | 4 - Базові 5: ");
             string ch = Normalize(Console.ReadLine());
             if (ch == "1")
@@ -558,17 +601,24 @@ namespace SportsCompetitions
             else if (ch == "2" && discCount < cap)
             {
                 string name = ReadValidatedText("Назва дисципліни: ", 2, 60, 2);
-                for (int i = 0; i < discCount; i++) if (discNames[i].ToLower() == name.ToLower()) { Console.WriteLine("Така дисципліна вже є."); return; }
+                for (int i = 0; i < discCount; i++) if (discNames[i].ToLower() == name.ToLower()) { Console.WriteLine("Така дисципліна вже є."); return false; }
                 discIds[discCount] = nextDiscId++; discNames[discCount] = name; discActive[discCount++] = true;
                 Console.WriteLine("Додано.");
+                return true;
             }
             else if (ch == "3")
             {
                 int idx = FindIndexById(discIds, discCount, ReadInt("Код для вимкнення: ", 1, int.MaxValue));
-                if (idx != -1) { discActive[idx] = false; Console.WriteLine("Вимкнено."); }
-                else Console.WriteLine("Не знайдено.");
+                if (idx != -1 && discActive[idx]) { discActive[idx] = false; Console.WriteLine("Вимкнено."); return true; }
+                Console.WriteLine("Не знайдено або вже вимкнено.");
             }
-            else if (ch == "4") SeedSampleDisciplines(discIds, discNames, discActive, ref discCount, ref nextDiscId, cap);
+            else if (ch == "4")
+            {
+                int before = discCount;
+                SeedSampleDisciplines(discIds, discNames, discActive, ref discCount, ref nextDiscId, cap);
+                return discCount > before;
+            }
+            return false;
         }
 
         static void SeedSampleDisciplines(int[] discIds, string[] discNames, bool[] discActive, ref int discCount, ref int nextDiscId, int cap)
@@ -603,12 +653,12 @@ namespace SportsCompetitions
             Console.WriteLine($"Усього записів: {count}.");
         }
 
-        static void AddParticipantResult(string role, int[] ids, int[] st, string[] ln, string[] tm, int[] dc, string[] rs, string[] pl, DateTime[] dt, bool[] dsq, ref int count, ref int nextId, int cap, int[] discIds, string[] discNames, bool[] discActive, int discCount)
+        static bool AddParticipantResult(string role, int[] ids, int[] st, string[] ln, string[] tm, int[] dc, string[] rs, string[] pl, DateTime[] dt, bool[] dsq, ref int count, ref int nextId, int cap, int[] discIds, string[] discNames, bool[] discActive, int discCount)
         {
-            if (!RequireAdmin(role) || count == cap) return;
+            if (!RequireAdmin(role) || count == cap) return false;
             bool hasAct = false;
             for (int i = 0; i < discCount; i++) if (discActive[i]) hasAct = true;
-            if (!hasAct) { Console.WriteLine("Немає активних дисциплін."); return; }
+            if (!hasAct) { Console.WriteLine("Немає активних дисциплін."); return false; }
 
             ids[count] = nextId++;
             st[count] = ReadInt("Стартовий номер (1–9999): ", 1, 9999);
@@ -621,6 +671,7 @@ namespace SportsCompetitions
             dsq[count] = ReadYesNo("Дискваліфікований (так/ні): ");
             count++;
             Console.WriteLine($"Додано запис №{ids[count - 1]}.");
+            return true;
         }
 
         static void SearchResultsMenu(int[] ids, int[] st, string[] ln, string[] tm, int[] dc, string[] rs, string[] pl, DateTime[] dt, bool[] dsq, int count, int[] discIds, string[] discNames, int discCount)
@@ -632,9 +683,8 @@ namespace SportsCompetitions
             if (m == "1" || m == "2")
             {
                 bool sw = m == "2";
-                string q = Normalize(Console.ReadLine() ?? "");
                 Console.Write("Запит: ");
-                if (q.Length == 0) q = Normalize(Console.ReadLine());
+                string q = Normalize(Console.ReadLine());
                 if (q.Length == 0) { Console.WriteLine("Порожній запит."); return; }
                 for (int i = 0; i < count; i++)
                 {
@@ -662,35 +712,38 @@ namespace SportsCompetitions
             Console.WriteLine($"Знайдено: {found}.");
         }
 
-        static void EditParticipantResult(string role, int[] ids, int[] st, string[] ln, string[] tm, int[] dc, string[] rs, string[] pl, DateTime[] dt, bool[] dsq, int count, int[] discIds, string[] discNames, bool[] discActive, int discCount)
+        static bool EditParticipantResult(string role, int[] ids, int[] st, string[] ln, string[] tm, int[] dc, string[] rs, string[] pl, DateTime[] dt, bool[] dsq, int count, int[] discIds, string[] discNames, bool[] discActive, int discCount)
         {
-            if (!RequireAdmin(role) || count == 0) return;
+            if (!RequireAdmin(role) || count == 0) return false;
             int idx = FindIndexById(ids, count, ReadInt("Номер запису: ", 1, int.MaxValue));
-            if (idx == -1) { Console.WriteLine("Не знайдено."); return; }
+            if (idx == -1) { Console.WriteLine("Не знайдено."); return false; }
 
+            bool changed = false;
             Console.Write($"Прізвище [{ln[idx]}]: ");
             string s = Normalize(Console.ReadLine());
-            if (s.Length >= 2 && s.Length <= 50 && IsValidContent(s, 1)) ln[idx] = s;
+            if (s.Length >= 2 && s.Length <= 50 && IsValidContent(s, 1)) { ln[idx] = s; changed = true; }
 
             Console.Write($"Команда [{tm[idx]}]: ");
             s = Normalize(Console.ReadLine());
-            if (s.Length >= 2 && s.Length <= 50 && IsValidContent(s, 2)) tm[idx] = s;
+            if (s.Length >= 2 && s.Length <= 50 && IsValidContent(s, 2)) { tm[idx] = s; changed = true; }
 
             Console.Write($"Результат [{rs[idx]}]: ");
             s = Normalize(Console.ReadLine());
-            if (s.Length > 0 && s.Length <= 18 && !s.Contains(";")) rs[idx] = s;
+            if (s.Length > 0 && s.Length <= 18 && !s.Contains(";")) { rs[idx] = s; changed = true; }
 
             Console.Write($"Місце [{pl[idx]}]: ");
             s = Normalize(Console.ReadLine());
-            if (s.Length > 0 && s.Length <= 8 && !s.Contains(";")) pl[idx] = s;
-            Console.WriteLine("Оновлено.");
+            if (s.Length > 0 && s.Length <= 8 && !s.Contains(";")) { pl[idx] = s; changed = true; }
+
+            Console.WriteLine(changed ? "Оновлено." : "Без змін.");
+            return changed;
         }
 
-        static void DeleteParticipantResult(string role, int[] ids, int[] st, string[] ln, string[] tm, int[] dc, string[] rs, string[] pl, DateTime[] dt, bool[] dsq, ref int count)
+        static bool DeleteParticipantResult(string role, int[] ids, int[] st, string[] ln, string[] tm, int[] dc, string[] rs, string[] pl, DateTime[] dt, bool[] dsq, ref int count)
         {
-            if (!RequireAdmin(role) || count == 0) return;
+            if (!RequireAdmin(role) || count == 0) return false;
             int idx = FindIndexById(ids, count, ReadInt("Номер запису для видалення: ", 1, int.MaxValue));
-            if (idx == -1) { Console.WriteLine("Не знайдено."); return; }
+            if (idx == -1) { Console.WriteLine("Не знайдено."); return false; }
             for (int i = idx; i < count - 1; i++)
             {
                 ids[i] = ids[i + 1]; st[i] = st[i + 1]; ln[i] = ln[i + 1]; tm[i] = tm[i + 1];
@@ -698,6 +751,7 @@ namespace SportsCompetitions
             }
             count--;
             Console.WriteLine($"Видалено. Залишилося: {count}.");
+            return true;
         }
 
         static void RunPivotTable(int[] dc, string[] pl, bool[] dsq, DateTime[] dt, int count, int[] discIds, string[] discNames, int discCount)
