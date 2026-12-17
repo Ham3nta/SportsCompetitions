@@ -72,7 +72,7 @@ namespace SportsCompetitions
                         break;
 
                     case "8":
-                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        RunValueVsReferenceDemo();
                         Pause();
                         break;
 
@@ -311,6 +311,31 @@ namespace SportsCompetitions
                     maxNumber = i + 1;
                 }
             }
+        }
+
+        static void TryModifyIntWithoutRef(int score)
+        {
+            score += 50;
+        }
+
+        static void ModifyArrayElement(int[] scores)
+        {
+            scores[0] += 50;
+        }
+
+        static void RunValueVsReferenceDemo()
+        {
+            Console.WriteLine("=== Дослід: значимий тип (int) проти посилального (int[]) ===");
+
+            int singleScore = 100;
+            Console.WriteLine($"1) Значення int до виклику методу: {singleScore}");
+            TryModifyIntWithoutRef(singleScore);
+            Console.WriteLine($"   Значення int після виклику TryModifyIntWithoutRef: {singleScore} (не змінилося)\n");
+
+            int[] teamScores = { 100, 120, 140 };
+            Console.WriteLine($"2) Елемент масиву teamScores[0] до виклику методу: {teamScores[0]}");
+            ModifyArrayElement(teamScores);
+            Console.WriteLine($"   Елемент масиву teamScores[0] після виклику ModifyArrayElement: {teamScores[0]} (змінився)");
         }
     }
 }
