@@ -82,7 +82,9 @@ namespace SportsCompetitions
                         break;
 
                     case "6":
-                        Console.WriteLine("Поки не зроблено (зведена таблиця буде в наступному кроці).");
+                        RunPivotTable(
+                            disciplineCodes, dates, count,
+                            discIds, discNames, discCount);
                         Pause();
                         break;
 
@@ -308,6 +310,79 @@ namespace SportsCompetitions
 
                 return code;
             }
+        }
+
+        static int[,] BuildPivotGrid(
+            int[] disciplineCodes,
+            DateTime[] dates,
+            int count,
+            int[] discIds,
+            int discCount)
+        {
+            int[,] grid = new int[discCount, 12];
+
+            for (int k = 0; k < count; k++)
+            {
+                int row = FindDisciplineIndex(discIds, discCount, disciplineCodes[k]);
+                int col = dates[k].Month - 1;
+
+                if (row >= 0 && col >= 0 && col < 12)
+                {
+                    grid[row, col]++;
+                }
+            }
+
+            return grid;
+        }
+
+        static void PrintPivotTable(int[,] grid, string[] discNames)
+        {
+            int rows = grid.GetLength(0);
+            int cols = grid.GetLength(1);
+            string[] months = { "Січ", "Лют", "Бер", "Кві", "Тра", "Чер", "Лип", "Сер", "Вер", "Жов", "Лис", "Гру" };
+
+            Console.Write($"{"Дисципліна",-20}");
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write($"{months[j],5}");
+            }
+            Console.WriteLine();
+            Console.WriteLine(new string('-', 20 + cols * 5));
+
+            for (int i = 0; i < rows; i++)
+            {
+                Console.Write($"{discNames[i],-20}");
+                for (int j = 0; j < cols; j++)
+                {
+                    Console.Write($"{grid[i, j],5}");
+                }
+                Console.WriteLine();
+            }
+        }
+
+        static void RunPivotTable(
+            int[] disciplineCodes,
+            DateTime[] dates,
+            int count,
+            int[] discIds,
+            string[] discNames,
+            int discCount)
+        {
+            if (discCount == 0)
+            {
+                Console.WriteLine("Довідник дисциплін порожній. Неможливо побудувати зведену таблицю.");
+                return;
+            }
+
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище записів порожнє. Немає даних для зведеної таблиці.");
+                return;
+            }
+
+            Console.WriteLine("=== Зведена таблиця: кількість записів (Дисципліни x Місяці) ===\n");
+            int[,] grid = BuildPivotGrid(disciplineCodes, dates, count, discIds, discCount);
+            PrintPivotTable(grid, discNames);
         }
 
         static void PrintAllDisciplines(int[] discIds, string[] discNames, bool[] discActive, int discCount)
