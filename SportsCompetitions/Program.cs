@@ -102,8 +102,24 @@ namespace SportsCompetitions
         {
             Console.WriteLine("=== Таблиця очок: Команди x Дисципліни ===");
 
-            int rows = 4;
-            int cols = 5;
+            Console.Write("Введіть кількість команд (рядків): ");
+            if (!int.TryParse(Console.ReadLine(), out int rows) || rows <= 0)
+            {
+                Console.WriteLine("Помилка: кількість рядків має бути додатним цілим числом.");
+                return;
+            }
+
+            Console.Write("Введіть кількість дисциплін (стовпців): ");
+            if (!int.TryParse(Console.ReadLine(), out int cols) || cols <= 0)
+            {
+                Console.WriteLine("Помилка: кількість стовпців має бути додатним цілим числом.");
+                return;
+            }
+
+            Console.WriteLine();
+
+            int[] colSums = new int[cols];
+            int totalSum = 0;
 
             Console.Write($"{"Команда \\ Дисц.",-18}");
             for (int col = 1; col <= cols; col++)
@@ -123,11 +139,22 @@ namespace SportsCompetitions
                 {
                     int score = (row * 3 + col * 2) % 10 + 1;
                     rowSum += score;
+                    colSums[col - 1] += score;
                     Console.Write($"{score,10}");
                 }
 
+                totalSum += rowSum;
                 Console.WriteLine($"{rowSum,12}");
             }
+
+            Console.WriteLine(new string('-', 18 + cols * 10 + 12));
+
+            Console.Write($"{"Підсумок",-18}");
+            for (int col = 0; col < cols; col++)
+            {
+                Console.Write($"{colSums[col],10}");
+            }
+            Console.WriteLine($"{totalSum,12}");
         }
     }
 }
