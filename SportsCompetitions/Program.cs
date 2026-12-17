@@ -21,7 +21,7 @@ namespace SportsCompetitions
                 switch (choice)
                 {
                     case "1": ShowAbout(); Pause(); break;
-                    case "2": ShowTabulationTable(); Pause(); break;
+                    case "2": RunTabulation(); Pause(); break;
                     case "3": ShowTwoWayTable(); Pause(); break;
                     case "0": running = false; Console.WriteLine("Роботу завершено. До побачення!"); break;
                     default: Console.WriteLine("Помилка: немає такого пункту меню. Спробуйте ще раз."); Pause(); break;
@@ -64,7 +64,24 @@ namespace SportsCompetitions
             Console.WriteLine("\nПідсумкова величина: медальний залік по командах.");
         }
 
-        static void ShowTabulationTable()
+        static double CalculatePoints(double distance)
+        {
+            return distance * 12.5 + Math.Sqrt(distance) * 10.0;
+        }
+
+        static void PrintTabulationTable(double from, double to, double step)
+        {
+            Console.WriteLine($"{"Дистанція (км)",-18} {"Рейтингові очки",18}");
+            Console.WriteLine(new string('-', 37));
+
+            for (double distance = from; distance <= to + 1e-9; distance += step)
+            {
+                double points = CalculatePoints(distance);
+                Console.WriteLine($"{distance,18:F2} {points,18:F2}");
+            }
+        }
+
+        static void RunTabulation()
         {
             Console.WriteLine("=== Табулювання: нарахування рейтингових очок за дистанцію ===");
             Console.WriteLine("Формула: Очки = Дистанція * 12.5 + Sqrt(Дистанція) * 10\n");
@@ -73,14 +90,7 @@ namespace SportsCompetitions
             double to = 5.5;
             double step = 0.5;
 
-            Console.WriteLine($"{"Дистанція (км)",-18} {"Рейтингові очки",18}");
-            Console.WriteLine(new string('-', 37));
-
-            for (double distance = from; distance <= to + 1e-9; distance += step)
-            {
-                double points = distance * 12.5 + Math.Sqrt(distance) * 10.0;
-                Console.WriteLine($"{distance,18:F2} {points,18:F2}");
-            }
+            PrintTabulationTable(from, to, step);
         }
 
         static void ShowTwoWayTable()
