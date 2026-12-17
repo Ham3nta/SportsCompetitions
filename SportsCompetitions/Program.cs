@@ -66,7 +66,9 @@ namespace SportsCompetitions
                         break;
 
                     case "5":
-                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        DeleteParticipantResult(
+                            ids, startNumbers, lastNames, teams, disciplineCodes,
+                            resultsText, places, dates, disqualified, ref count);
                         Pause();
                         break;
 
@@ -582,6 +584,58 @@ namespace SportsCompetitions
             }
 
             Console.WriteLine($"\nЗапис №{ids[index]} успішно оновлено.");
+        }
+
+        static void DeleteParticipantResult(
+            int[] ids,
+            int[] startNumbers,
+            string[] lastNames,
+            string[] teams,
+            int[] disciplineCodes,
+            string[] resultsText,
+            string[] places,
+            DateTime[] dates,
+            bool[] disqualified,
+            ref int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє. Нічого видаляти.");
+                return;
+            }
+
+            int id = ReadInt("Введіть номер запису для видалення: ", 1, int.MaxValue);
+            int index = FindIndexById(ids, count, id);
+
+            if (index == -1)
+            {
+                Console.WriteLine($"Запису з номером №{id} не існує.");
+                return;
+            }
+
+            Console.Write($"Видалити запис №{id} (учасник: {lastNames[index]}, команда: {teams[index]})? (так/ні): ");
+            string confirm = Console.ReadLine();
+            if (string.IsNullOrWhiteSpace(confirm) || confirm.Trim().ToLower() != "так")
+            {
+                Console.WriteLine("Видалення скасовано.");
+                return;
+            }
+
+            for (int i = index; i < count - 1; i++)
+            {
+                ids[i] = ids[i + 1];
+                startNumbers[i] = startNumbers[i + 1];
+                lastNames[i] = lastNames[i + 1];
+                teams[i] = teams[i + 1];
+                disciplineCodes[i] = disciplineCodes[i + 1];
+                resultsText[i] = resultsText[i + 1];
+                places[i] = places[i + 1];
+                dates[i] = dates[i + 1];
+                disqualified[i] = disqualified[i + 1];
+            }
+
+            count--;
+            Console.WriteLine($"Запис №{id} видалено. Залишилося записів у сховищі: {count}.");
         }
 
         static void AddParticipantResult(
