@@ -46,9 +46,15 @@ namespace SportsCompetitions
             int nextDiscId = 1;
 
             Console.WriteLine("=== Ініціалізація файлового сховища ===");
-            Console.WriteLine($"Файл дисциплін:   {PathTo("disciplines.txt")}");
-            Console.WriteLine($"Файл результатів: {PathTo("records.txt")}");
-            Console.WriteLine($"Файл користувачів:{PathTo("users.txt")}\n");
+            Console.WriteLine($"Файл дисциплін:    {PathTo("disciplines.txt")}");
+            Console.WriteLine($"Файл результатів:  {PathTo("records.txt")}");
+            Console.WriteLine($"Файл користувачів: {PathTo("users.txt")}");
+
+            LoadRecords(
+                ids, startNumbers, lastNames, teams, disciplineCodes,
+                resultsText, places, dates, disqualified,
+                ref count, ref nextId, Capacity);
+            Console.WriteLine();
 
             bool running = true;
 
@@ -167,7 +173,15 @@ namespace SportsCompetitions
                         break;
 
                     case "8":
-                        Console.WriteLine("Поки не зроблено (завантаження з файлу буде в наступному кроці).");
+                        if (!RequireAdmin(currentRole))
+                        {
+                            Pause();
+                            break;
+                        }
+                        LoadRecords(
+                            ids, startNumbers, lastNames, teams, disciplineCodes,
+                            resultsText, places, dates, disqualified,
+                            ref count, ref nextId, Capacity);
                         Pause();
                         break;
 
@@ -282,6 +296,125 @@ namespace SportsCompetitions
                 Console.WriteLine($"Не вдалося зберегти записи: {e.Message}");
                 return false;
             }
+        }
+
+        static void LoadRecords(
+            int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
+            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified,
+            ref int count, ref int nextId, int capacity)
+        {
+            string path = PathTo("records.txt");
+
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл результатів не знайдено, починаємо з порожнього сховища.");
+                return;
+            }
+
+            string[] lines;
+            try
+            {
+                lines = File.ReadAllLines(path, Encoding.UTF8);
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Помилка читання файлу результатів: {e.Message}");
+                return;
+            }
+
+            count = 0;
+            int maxId = 0;
+            int skipped = 0;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0)
+                {
+                    continue;
+                }
+
+                if (count == capacity)
+                {
+                    Console.WriteLine($"Увага: досягнуто ліміт сховища ({capacity} записів), решту рядків пропущено.");
+                    break;
+                }
+
+                string[] parts = lines[i].Split(';');
+                if (parts.Length != 9)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                if (!int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || id <= 0)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                if (!int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int startNumber) || startNumber < 1 || startNumber > 9999)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                if (!int.TryParse(parts[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out int disciplineCode) || disciplineCode < 1)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                if (!DateTime.TryParseExact(parts[7], "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
+                {
+                    skipped++;
+                    continue;
+                }
+
+                bool isDsq;
+                if (parts[8] == "1" || parts[8].ToLower() == "true")
+                {
+                    isDsq = true;
+                }
+                else if (parts[8] == "0" || parts[8].ToLower() == "false")
+                {
+                    isDsq = false;
+                }
+                else
+                {
+                    skipped++;
+                    continue;
+                }
+
+                string lastName = Normalize(parts[2]);
+                string team = Normalize(parts[3]);
+                string resultText = Normalize(parts[5]);
+                string place = Normalize(parts[6]);
+
+                if (lastName.Length == 0 || team.Length == 0 || resultText.Length == 0 || place.Length == 0)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                ids[count] = id;
+                startNumbers[count] = startNumber;
+                lastNames[count] = lastName;
+                teams[count] = team;
+                disciplineCodes[count] = disciplineCode;
+                resultsText[count] = resultText;
+                places[count] = place;
+                dates[count] = date;
+                disqualified[count] = isDsq;
+
+                count++;
+                if (id > maxId)
+                {
+                    maxId = id;
+                }
+            }
+
+            nextId = maxId + 1;
+            Console.WriteLine($"Завантажено записів результатів: {count} (пропущено битих рядків: {skipped}).");
         }
 
         static bool IsAdmin(string role)
