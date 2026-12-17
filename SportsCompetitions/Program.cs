@@ -91,7 +91,8 @@ namespace SportsCompetitions
                     continue;
                 }
 
-                ShowMenu(logins[currentUserIdx], roles[currentUserIdx]);
+                string currentRole = roles[currentUserIdx];
+                ShowMenu(logins[currentUserIdx], currentRole);
                 string choice = Normalize(Console.ReadLine());
                 Console.WriteLine();
 
@@ -107,6 +108,7 @@ namespace SportsCompetitions
 
                     case "2":
                         AddParticipantResult(
+                            currentRole,
                             ids, startNumbers, lastNames, teams, disciplineCodes,
                             resultsText, places, dates, disqualified,
                             ref count, ref nextId, Capacity,
@@ -124,6 +126,7 @@ namespace SportsCompetitions
 
                     case "4":
                         EditParticipantResult(
+                            currentRole,
                             ids, startNumbers, lastNames, teams, disciplineCodes,
                             resultsText, places, dates, disqualified, count,
                             discIds, discNames, discActive, discCount);
@@ -132,6 +135,7 @@ namespace SportsCompetitions
 
                     case "5":
                         DeleteParticipantResult(
+                            currentRole,
                             ids, startNumbers, lastNames, teams, disciplineCodes,
                             resultsText, places, dates, disqualified, ref count);
                         Pause();
@@ -146,12 +150,18 @@ namespace SportsCompetitions
 
                     case "7":
                         ManageDisciplinesMenu(
+                            currentRole,
                             discIds, discNames, discActive,
                             ref discCount, ref nextDiscId, DiscCapacity);
                         Pause();
                         break;
 
                     case "8":
+                        if (!RequireAdmin(currentRole))
+                        {
+                            Pause();
+                            break;
+                        }
                         if (discCount == 0)
                         {
                             SeedSampleDisciplines(
@@ -181,6 +191,11 @@ namespace SportsCompetitions
                         break;
 
                     case "12":
+                        Console.WriteLine("Поки не зроблено (зміна пароля буде в наступному кроці).");
+                        Pause();
+                        break;
+
+                    case "13":
                         Console.WriteLine($"Ви вийшли з облікового запису {logins[currentUserIdx]}.");
                         currentUserIdx = -1;
                         Pause();
@@ -199,6 +214,21 @@ namespace SportsCompetitions
             }
         }
 
+        static bool IsAdmin(string role)
+        {
+            return role == "адміністратор";
+        }
+
+        static bool RequireAdmin(string role)
+        {
+            if (!IsAdmin(role))
+            {
+                Console.WriteLine("Відмова в доступі: ця дія дозволена лише адміністратору.");
+                return false;
+            }
+            return true;
+        }
+
         static void ShowAuthMenu()
         {
             Console.WriteLine("=== Спортивні змагання (Авторизація) ===");
@@ -214,17 +244,27 @@ namespace SportsCompetitions
             Console.WriteLine("=== Спортивні змагання ===");
             Console.WriteLine($"Користувач: {currentLogin} | Роль: {currentRole}");
             Console.WriteLine("1  - Показати всі записи");
-            Console.WriteLine("2  - Додати запис (результат учасника)");
+            if (IsAdmin(currentRole))
+            {
+                Console.WriteLine("2  - Додати запис (результат учасника)");
+            }
             Console.WriteLine("3  - Знайти за умовою (багатопольний пошук або діапазон)");
-            Console.WriteLine("4  - Змінити запис за номером");
-            Console.WriteLine("5  - Видалити запис за номером");
+            if (IsAdmin(currentRole))
+            {
+                Console.WriteLine("4  - Змінити запис за номером");
+                Console.WriteLine("5  - Видалити запис за номером");
+            }
             Console.WriteLine("6  - Зведена таблиця (дисципліни x місяці)");
-            Console.WriteLine("7  - Довідник дисциплін (додати / переглянути / вимкнути)");
-            Console.WriteLine("8  - Заповнити сховище тестовими даними");
+            if (IsAdmin(currentRole))
+            {
+                Console.WriteLine("7  - Довідник дисциплін (додати / переглянути / вимкнути)");
+                Console.WriteLine("8  - Заповнити сховище тестовими даними");
+            }
             Console.WriteLine("9  - Підсумки (статистика за один прохід)");
             Console.WriteLine("10 - Довідка про застосунок");
             Console.WriteLine("11 - Дослід із кодами символів (ASCII, Unicode, UTF-8)");
-            Console.WriteLine("12 - Вийти з облікового запису");
+            Console.WriteLine("12 - Змінити пароль");
+            Console.WriteLine("13 - Вийти з облікового запису");
             Console.WriteLine("0  - Вихід із програми");
             Console.Write("Ваш вибір: ");
         }
@@ -941,9 +981,15 @@ namespace SportsCompetitions
         }
 
         static void ManageDisciplinesMenu(
+            string currentRole,
             int[] discIds, string[] discNames, bool[] discActive,
             ref int discCount, ref int nextDiscId, int discCapacity)
         {
+            if (!RequireAdmin(currentRole))
+            {
+                return;
+            }
+
             Console.WriteLine("=== Керування довідником дисциплін ===");
             Console.WriteLine("1 - Показати всі дисципліни");
             Console.WriteLine("2 - Додати нову дисципліну");
@@ -1141,10 +1187,16 @@ namespace SportsCompetitions
         }
 
         static void EditParticipantResult(
+            string currentRole,
             int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
             string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count,
             int[] discIds, string[] discNames, bool[] discActive, int discCount)
         {
+            if (!RequireAdmin(currentRole))
+            {
+                return;
+            }
+
             if (count == 0)
             {
                 Console.WriteLine("Сховище порожнє.");
@@ -1224,9 +1276,15 @@ namespace SportsCompetitions
         }
 
         static void DeleteParticipantResult(
+            string currentRole,
             int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
             string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, ref int count)
         {
+            if (!RequireAdmin(currentRole))
+            {
+                return;
+            }
+
             if (count == 0)
             {
                 Console.WriteLine("Сховище порожнє.");
@@ -1337,11 +1395,17 @@ namespace SportsCompetitions
         }
 
         static void AddParticipantResult(
+            string currentRole,
             int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
             string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified,
             ref int count, ref int nextId, int capacity,
             int[] discIds, string[] discNames, bool[] discActive, int discCount)
         {
+            if (!RequireAdmin(currentRole))
+            {
+                return;
+            }
+
             if (count == capacity)
             {
                 Console.WriteLine("Сховище заповнене.");
