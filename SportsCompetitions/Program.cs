@@ -172,6 +172,21 @@ namespace SportsCompetitions
             return result;
         }
 
+        static string Fit(string value, int width)
+        {
+            if (value == null)
+            {
+                value = "";
+            }
+
+            if (value.Length <= width)
+            {
+                return value.PadRight(width);
+            }
+
+            return value.Substring(0, width - 1) + "…";
+        }
+
         static bool LooksLikePersonName(string value)
         {
             if (value.Length < 2)
@@ -482,7 +497,7 @@ namespace SportsCompetitions
             for (int i = 0; i < rows; i++)
             {
                 int rowTotal = 0;
-                Console.Write($"{discNames[i],-20}");
+                Console.Write($"{Fit(discNames[i], 20)}");
 
                 for (int j = 0; j < cols; j++)
                 {
@@ -564,7 +579,7 @@ namespace SportsCompetitions
             for (int i = 0; i < discCount; i++)
             {
                 string status = discActive[i] ? "активна" : "вимкнена";
-                Console.WriteLine($"{discIds[i],5} {discNames[i],-24} {status,12}");
+                Console.WriteLine($"{discIds[i],5} {Fit(discNames[i], 24)} {status,12}");
             }
         }
 
@@ -720,7 +735,7 @@ namespace SportsCompetitions
         static void PrintTableHeader()
         {
             Console.WriteLine(
-                $"{"№",4} {"Старт",6} {"Прізвище",-15} {"Команда",-14} {"Дисципліна",-20} {"Результат",-12} {"Місце",-6} {"Дата",-11} {"Дискв.",6}");
+                $"{"№",4} {"Старт",6} {"Прізвище",-15} {"Команда",-15} {"Дисципліна",-20} {"Результат",-12} {"Місце",-6} {"Дата",-11} {"Дискв.",6}");
             Console.WriteLine(new string('-', 104));
         }
 
@@ -730,7 +745,7 @@ namespace SportsCompetitions
         {
             string dsqMark = isDisqualified ? "так" : "ні";
             Console.WriteLine(
-                $"{id,4} {startNumber,6} {lastName,-15} {team,-14} {disciplineName,-20} {resultText,-12} {place,-6} {date:dd.MM.yyyy} {dsqMark,6}");
+                $"{id,4} {startNumber,6} {Fit(lastName, 15)} {Fit(team, 15)} {Fit(disciplineName, 20)} {Fit(resultText, 12)} {Fit(place, 6)} {date:dd.MM.yyyy} {dsqMark,6}");
         }
 
         static void SearchResultsMenu(
