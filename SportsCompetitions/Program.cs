@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 using System.Text;
 
 namespace SportsCompetitions
@@ -11,8 +12,19 @@ namespace SportsCompetitions
             Console.InputEncoding = Encoding.UTF8;
 
             const int Capacity = 100;
-            double[] results = new double[Capacity];
+
+            int[] ids = new int[Capacity];
+            int[] startNumbers = new int[Capacity];
+            string[] lastNames = new string[Capacity];
+            string[] teams = new string[Capacity];
+            int[] disciplineCodes = new int[Capacity];
+            string[] resultsText = new string[Capacity];
+            string[] places = new string[Capacity];
+            DateTime[] dates = new DateTime[Capacity];
+            bool[] disqualified = new bool[Capacity];
+
             int count = 0;
+            int nextId = 1;
 
             bool running = true;
 
@@ -25,64 +37,35 @@ namespace SportsCompetitions
                 switch (choice)
                 {
                     case "1":
-                        ShowAbout();
+                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
                         Pause();
                         break;
 
                     case "2":
-                        RunTabulation();
+                        AddParticipantResult(
+                            ids, startNumbers, lastNames, teams, disciplineCodes,
+                            resultsText, places, dates, disqualified,
+                            ref count, ref nextId, Capacity);
                         Pause();
                         break;
 
                     case "3":
-                        RunTwoWayTable();
+                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
                         Pause();
                         break;
 
                     case "4":
-                        double newVal = ReadDouble("Введіть результат учасника (бали, 0.1 - 1000): ", 0.1, 1000.0);
-                        AddValue(results, ref count, newVal, Capacity);
-                        Console.WriteLine($"Поточна кількість записів у сховищі: {count}");
+                        ShowAbout();
                         Pause();
                         break;
 
                     case "5":
-                        PrintValuesTable(results, count);
+                        RunTabulation();
                         Pause();
                         break;
 
                     case "6":
-                        if (count == 0)
-                        {
-                            Console.WriteLine("Масив порожній: нічого видаляти.");
-                        }
-                        else
-                        {
-                            PrintValuesTable(results, count);
-                            int numberToDelete = ReadInt($"\nВведіть порядковий номер для видалення (1 - {count}): ", 1, count);
-                            RemoveAt(results, ref count, numberToDelete - 1);
-                            Console.WriteLine($"Залишилося записів у сховищі: {count}");
-                        }
-                        Pause();
-                        break;
-
-                    case "7":
-                        if (count == 0)
-                        {
-                            Console.WriteLine("Масив порожній: неможливо обчислити максимум.");
-                        }
-                        else
-                        {
-                            FindMaxResult(results, count, out double maxResult, out int maxNumber);
-                            Console.WriteLine("=== Статистика результатів ===");
-                            Console.WriteLine($"Найбільший результат: {maxResult:F2} балів");
-                            Console.WriteLine($"Порядковий номер у списку: {maxNumber}");
-                        }
-                        Pause();
-                        break;
-
-                    case "8":
-                        RunValueVsReferenceDemo();
+                        RunTwoWayTable();
                         Pause();
                         break;
 
@@ -102,14 +85,12 @@ namespace SportsCompetitions
         static void ShowMenu()
         {
             Console.WriteLine("=== Спортивні змагання ===");
-            Console.WriteLine("1 - Довідка про застосунок");
-            Console.WriteLine("2 - Табулювання функції (очки за дистанцію)");
-            Console.WriteLine("3 - Таблиця з двома входами (медальний залік команд)");
-            Console.WriteLine("4 - Додати результат учасника до масиву");
-            Console.WriteLine("5 - Показати таблицю збережених результатів");
-            Console.WriteLine("6 - Видалити результат за номером");
-            Console.WriteLine("7 - Показати статистику (найбільший результат)");
-            Console.WriteLine("8 - Дослід: передавання int без ref та масиву");
+            Console.WriteLine("1 - Показати всі записи");
+            Console.WriteLine("2 - Додати запис (результат учасника)");
+            Console.WriteLine("3 - Заповнити сховище тестовими даними (6 записів)");
+            Console.WriteLine("4 - Довідка про застосунок");
+            Console.WriteLine("5 - Табулювання функції (очки за дистанцію)");
+            Console.WriteLine("6 - Таблиця з двома входами (медальний залік команд)");
             Console.WriteLine("0 - Вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -119,6 +100,29 @@ namespace SportsCompetitions
             Console.WriteLine("\nНатисніть будь-яку клавішу для повернення в меню...");
             Console.ReadKey(true);
             Console.Clear();
+        }
+
+        static int ReadInt(string prompt, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine();
+
+                if (!int.TryParse(input, out int value))
+                {
+                    Console.WriteLine("Помилка: введено не ціле число. Спробуйте ще раз.");
+                    continue;
+                }
+
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}. Спробуйте ще раз.");
+                    continue;
+                }
+
+                return value;
+            }
         }
 
         static double ReadDouble(string prompt, double min, double max)
@@ -144,27 +148,115 @@ namespace SportsCompetitions
             }
         }
 
-        static int ReadInt(string prompt, int min, int max)
+        static string ReadNonEmptyText(string prompt, int maxLength)
         {
             while (true)
             {
                 Console.Write(prompt);
                 string input = Console.ReadLine();
 
-                if (!int.TryParse(input, out int value))
+                if (string.IsNullOrWhiteSpace(input))
                 {
-                    Console.WriteLine("Помилка: введено не ціле число. Спробуйте ще раз.");
+                    Console.WriteLine("Помилка: рядок не може бути порожнім. Спробуйте ще раз.");
                     continue;
                 }
 
-                if (value < min || value > max)
+                string trimmed = input.Trim();
+                if (trimmed.Length > maxLength)
                 {
-                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}. Спробуйте ще раз.");
+                    Console.WriteLine($"Помилка: максимальна довжина — {maxLength} символів. Спробуйте ще раз.");
                     continue;
                 }
 
-                return value;
+                return trimmed;
             }
+        }
+
+        static DateTime ReadDate(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine();
+
+                if (DateTime.TryParseExact(input, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
+                {
+                    return date;
+                }
+
+                Console.WriteLine("Помилка: введіть коректну дату у форматі дд.мм.рррр (наприклад, 15.05.2026).");
+            }
+        }
+
+        static bool ReadYesNo(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine();
+
+                if (!string.IsNullOrWhiteSpace(input))
+                {
+                    string normalized = input.Trim().ToLower();
+                    if (normalized == "так" || normalized == "т" || normalized == "yes" || normalized == "y")
+                    {
+                        return true;
+                    }
+                    if (normalized == "ні" || normalized == "н" || normalized == "no" || normalized == "n")
+                    {
+                        return false;
+                    }
+                }
+
+                Console.WriteLine("Помилка: введіть «так» або «ні».");
+            }
+        }
+
+        static void AddParticipantResult(
+            int[] ids,
+            int[] startNumbers,
+            string[] lastNames,
+            string[] teams,
+            int[] disciplineCodes,
+            string[] resultsText,
+            string[] places,
+            DateTime[] dates,
+            bool[] disqualified,
+            ref int count,
+            ref int nextId,
+            int capacity)
+        {
+            if (count == capacity)
+            {
+                Console.WriteLine("Помилка: сховище заповнене (досягнуто ліміт 100 записів).");
+                return;
+            }
+
+            Console.WriteLine("=== Додавання нового результату учасника ===");
+
+            int startNumber = ReadInt("Стартовий номер (1 - 9999): ", 1, 9999);
+            string lastName = ReadNonEmptyText("Прізвище учасника: ", 25);
+            string team = ReadNonEmptyText("Команда: ", 25);
+            int disciplineCode = ReadInt("Код дисципліни з довідника (1 - 20): ", 1, 20);
+            string resultValue = ReadNonEmptyText("Час або результат (наприклад, 00:11.45 або 7.85 м): ", 18);
+            string place = ReadNonEmptyText("Місце (наприклад, 1, 2, 3, 4 або —): ", 8);
+            DateTime date = ReadDate("Дата змагання (дд.мм.рррр): ");
+            bool isDisqualified = ReadYesNo("Чи дискваліфікований (так/ні): ");
+
+            ids[count] = nextId;
+            startNumbers[count] = startNumber;
+            lastNames[count] = lastName;
+            teams[count] = team;
+            disciplineCodes[count] = disciplineCode;
+            resultsText[count] = resultValue;
+            places[count] = place;
+            dates[count] = date;
+            disqualified[count] = isDisqualified;
+
+            count++;
+            nextId++;
+
+            Console.WriteLine($"\nДодано запис №{ids[count - 1]}. Усього записів у сховищі: {count}.");
         }
 
         static void ShowAbout()
@@ -268,102 +360,6 @@ namespace SportsCompetitions
             int cols = ReadInt("Введіть кількість дисциплін (1 - 15): ", 1, 15);
 
             PrintTwoWayTable(rows, cols);
-        }
-
-        static void AddValue(double[] values, ref int count, double newValue, int capacity)
-        {
-            if (count >= capacity)
-            {
-                Console.WriteLine("Помилка: сховище заповнене (досягнуто ліміт 100 записів).");
-                return;
-            }
-
-            values[count] = newValue;
-            count++;
-            Console.WriteLine("Значення успішно додано до масиву.");
-        }
-
-        static void RemoveAt(double[] values, ref int count, int index)
-        {
-            if (index < 0 || index >= count)
-            {
-                Console.WriteLine("Помилка: некоректний номер елемента для видалення.");
-                return;
-            }
-
-            for (int i = index; i < count - 1; i++)
-            {
-                values[i] = values[i + 1];
-            }
-
-            values[count - 1] = 0;
-            count--;
-            Console.WriteLine($"Запис №{index + 1} успішно видалено.");
-        }
-
-        static void PrintValuesTable(double[] values, int count)
-        {
-            if (count == 0)
-            {
-                Console.WriteLine("Масив результатів порожній. Спочатку додайте значення.");
-                return;
-            }
-
-            Console.WriteLine("=== Збережені результати учасників ===");
-            Console.WriteLine($"{"№",5} {"Результат (бали)",20}");
-            Console.WriteLine(new string('-', 26));
-
-            for (int i = 0; i < count; i++)
-            {
-                Console.WriteLine($"{i + 1,5} {values[i],20:F2}");
-            }
-        }
-
-        static void FindMaxResult(double[] values, int count, out double maxValue, out int maxNumber)
-        {
-            if (count <= 0)
-            {
-                maxValue = 0;
-                maxNumber = 0;
-                return;
-            }
-
-            maxValue = values[0];
-            maxNumber = 1;
-
-            for (int i = 1; i < count; i++)
-            {
-                if (values[i] > maxValue)
-                {
-                    maxValue = values[i];
-                    maxNumber = i + 1;
-                }
-            }
-        }
-
-        static void TryModifyIntWithoutRef(int score)
-        {
-            score += 50;
-        }
-
-        static void ModifyArrayElement(int[] scores)
-        {
-            scores[0] += 50;
-        }
-
-        static void RunValueVsReferenceDemo()
-        {
-            Console.WriteLine("=== Дослід: значимий тип (int) проти посилального (int[]) ===");
-
-            int singleScore = 100;
-            Console.WriteLine($"1) Значення int до виклику методу: {singleScore}");
-            TryModifyIntWithoutRef(singleScore);
-            Console.WriteLine($"   Значення int після виклику TryModifyIntWithoutRef: {singleScore} (не змінилося)\n");
-
-            int[] teamScores = { 100, 120, 140 };
-            Console.WriteLine($"2) Елемент масиву teamScores[0] до виклику методу: {teamScores[0]}");
-            ModifyArrayElement(teamScores);
-            Console.WriteLine($"   Елемент масиву teamScores[0] після виклику ModifyArrayElement: {teamScores[0]} (змінився)");
         }
     }
 }
