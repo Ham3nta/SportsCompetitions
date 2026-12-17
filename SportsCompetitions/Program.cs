@@ -12,811 +12,212 @@ namespace SportsCompetitions
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;
 
-            const int UserCapacity = 50;
-            int[] userIds = new int[UserCapacity];
-            string[] logins = new string[UserCapacity];
-            int[] hashes = new int[UserCapacity];
-            string[] fullNames = new string[UserCapacity];
-            string[] roles = new string[UserCapacity];
+            const int UserCapacity = 50, Capacity = 100, DiscCapacity = 20;
+
+            int[] userIds = new int[UserCapacity], hashes = new int[UserCapacity];
+            string[] logins = new string[UserCapacity], fullNames = new string[UserCapacity], roles = new string[UserCapacity];
             bool[] userActive = new bool[UserCapacity];
-            int userCount = 0;
-            int nextUserId = 1;
-            int currentUserIdx = -1;
+            int userCount = 0, nextUserId = 1, currentUserIdx = -1;
 
-            SeedDefaultAdmin(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId, UserCapacity);
-
-            const int Capacity = 100;
-            int[] ids = new int[Capacity];
-            int[] startNumbers = new int[Capacity];
-            string[] lastNames = new string[Capacity];
-            string[] teams = new string[Capacity];
-            int[] disciplineCodes = new int[Capacity];
-            string[] resultsText = new string[Capacity];
-            string[] places = new string[Capacity];
+            int[] ids = new int[Capacity], startNumbers = new int[Capacity], disciplineCodes = new int[Capacity];
+            string[] lastNames = new string[Capacity], teams = new string[Capacity], resultsText = new string[Capacity], places = new string[Capacity];
             DateTime[] dates = new DateTime[Capacity];
             bool[] disqualified = new bool[Capacity];
-            int count = 0;
-            int nextId = 1;
+            int count = 0, nextId = 1;
 
-            const int DiscCapacity = 20;
             int[] discIds = new int[DiscCapacity];
             string[] discNames = new string[DiscCapacity];
             bool[] discActive = new bool[DiscCapacity];
-            int discCount = 0;
-            int nextDiscId = 1;
+            int discCount = 0, nextDiscId = 1;
 
             Console.WriteLine("=== Ініціалізація файлового сховища ===");
-            Console.WriteLine($"Файл дисциплін:    {PathTo("disciplines.txt")}");
-            Console.WriteLine($"Файл результатів:  {PathTo("records.txt")}");
-            Console.WriteLine($"Файл користувачів: {PathTo("users.txt")}");
-
-            LoadRecords(
-                ids, startNumbers, lastNames, teams, disciplineCodes,
-                resultsText, places, dates, disqualified,
-                ref count, ref nextId, Capacity);
+            Console.WriteLine($"Шлях до файлів: {AppContext.BaseDirectory}");
+            LoadAllData(
+                discIds, discNames, discActive, ref discCount, ref nextDiscId, DiscCapacity,
+                ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, ref count, ref nextId, Capacity,
+                userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId, UserCapacity);
             Console.WriteLine();
 
             bool running = true;
-
             while (running)
             {
                 if (currentUserIdx == -1)
                 {
-                    ShowAuthMenu();
+                    Console.WriteLine("=== Спортивні змагання (Авторизація) ===");
+                    Console.WriteLine("1 - Увійти | 2 - Зареєструватися | 3 - Дослід із кодами | 0 - Вихід");
                     string authChoice = Normalize(Console.ReadLine());
                     Console.WriteLine();
 
-                    switch (authChoice)
+                    if (authChoice == "1")
                     {
-                        case "1":
-                            currentUserIdx = LoginUser(logins, hashes, userActive, userCount);
-                            if (currentUserIdx != -1)
-                            {
-                                Console.WriteLine($"Вітаємо, {fullNames[currentUserIdx]} ({roles[currentUserIdx]})!");
-                            }
-                            Pause();
-                            break;
-
-                        case "2":
-                            RegisterUser(
-                                userIds, logins, hashes, fullNames, roles, userActive,
-                                ref userCount, ref nextUserId, UserCapacity);
-                            Pause();
-                            break;
-
-                        case "3":
-                            RunSymbolCodeExperiment();
-                            Pause();
-                            break;
-
-                        case "0":
-                            running = false;
-                            Console.WriteLine("Роботу завершено. До побачення!");
-                            break;
-
-                        default:
-                            Console.WriteLine("Помилка: немає такого пункту меню. Спробуйте ще раз.");
-                            Pause();
-                            break;
+                        currentUserIdx = LoginUser(logins, hashes, userActive, userCount);
+                        if (currentUserIdx != -1)
+                            Console.WriteLine($"Вітаємо, {fullNames[currentUserIdx]} ({roles[currentUserIdx]})!");
                     }
+                    else if (authChoice == "2")
+                        RegisterUser(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId, UserCapacity);
+                    else if (authChoice == "3")
+                        RunSymbolCodeExperiment();
+                    else if (authChoice == "0")
+                    {
+                        running = false;
+                        Console.WriteLine("Роботу завершено.");
+                        break;
+                    }
+                    else
+                        Console.WriteLine("Помилка: немає такого пункту меню.");
 
+                    Pause();
                     continue;
                 }
 
-                string currentRole = roles[currentUserIdx];
-                ShowMenu(logins[currentUserIdx], currentRole);
+                string role = roles[currentUserIdx];
+                ShowMenu(logins[currentUserIdx], role);
                 string choice = Normalize(Console.ReadLine());
                 Console.WriteLine();
 
                 switch (choice)
                 {
                     case "1":
-                        PrintAllResults(
-                            ids, startNumbers, lastNames, teams, disciplineCodes,
-                            resultsText, places, dates, disqualified, count,
-                            discIds, discNames, discCount);
-                        Pause();
+                        PrintAllResults(ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count, discIds, discNames, discCount);
                         break;
-
                     case "2":
-                        AddParticipantResult(
-                            currentRole,
-                            ids, startNumbers, lastNames, teams, disciplineCodes,
-                            resultsText, places, dates, disqualified,
-                            ref count, ref nextId, Capacity,
-                            discIds, discNames, discActive, discCount);
-                        Pause();
+                        AddParticipantResult(role, ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, ref count, ref nextId, Capacity, discIds, discNames, discActive, discCount);
                         break;
-
                     case "3":
-                        SearchResultsMenu(
-                            ids, startNumbers, lastNames, teams, disciplineCodes,
-                            resultsText, places, dates, disqualified, count,
-                            discIds, discNames, discCount);
-                        Pause();
+                        SearchResultsMenu(ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count, discIds, discNames, discCount);
                         break;
-
                     case "4":
-                        EditParticipantResult(
-                            currentRole,
-                            ids, startNumbers, lastNames, teams, disciplineCodes,
-                            resultsText, places, dates, disqualified, count,
-                            discIds, discNames, discActive, discCount);
-                        Pause();
+                        EditParticipantResult(role, ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count, discIds, discNames, discActive, discCount);
                         break;
-
                     case "5":
-                        DeleteParticipantResult(
-                            currentRole,
-                            ids, startNumbers, lastNames, teams, disciplineCodes,
-                            resultsText, places, dates, disqualified, ref count);
-                        Pause();
+                        DeleteParticipantResult(role, ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, ref count);
                         break;
-
                     case "6":
-                        RunPivotTable(
-                            disciplineCodes, places, disqualified, dates, count,
-                            discIds, discNames, discCount);
-                        Pause();
+                        RunPivotTable(disciplineCodes, places, disqualified, dates, count, discIds, discNames, discCount);
                         break;
-
                     case "7":
-                        if (!RequireAdmin(currentRole))
-                        {
-                            Pause();
-                            break;
-                        }
-                        SaveRecords(
-                            ids, startNumbers, lastNames, teams, disciplineCodes,
-                            resultsText, places, dates, disqualified, count);
-                        Pause();
+                        if (RequireAdmin(role))
+                            SaveAllData(discIds, discNames, discActive, discCount, ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count, userIds, logins, hashes, fullNames, roles, userActive, userCount);
                         break;
-
                     case "8":
-                        if (!RequireAdmin(currentRole))
+                        if (RequireAdmin(role))
                         {
-                            Pause();
-                            break;
+                            string curLogin = logins[currentUserIdx];
+                            LoadAllData(discIds, discNames, discActive, ref discCount, ref nextDiscId, DiscCapacity, ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, ref count, ref nextId, Capacity, userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId, UserCapacity);
+                            currentUserIdx = FindLoginIndex(logins, userCount, curLogin);
                         }
-                        LoadRecords(
-                            ids, startNumbers, lastNames, teams, disciplineCodes,
-                            resultsText, places, dates, disqualified,
-                            ref count, ref nextId, Capacity);
-                        Pause();
                         break;
-
                     case "9":
-                        ManageDisciplinesMenu(
-                            currentRole,
-                            discIds, discNames, discActive,
-                            ref discCount, ref nextDiscId, DiscCapacity);
-                        Pause();
+                        ManageDisciplinesMenu(role, discIds, discNames, discActive, ref discCount, ref nextDiscId, DiscCapacity);
                         break;
-
                     case "10":
-                        if (!RequireAdmin(currentRole))
+                        if (RequireAdmin(role))
                         {
-                            Pause();
-                            break;
+                            if (discCount == 0)
+                                SeedSampleDisciplines(discIds, discNames, discActive, ref discCount, ref nextDiscId, DiscCapacity);
+                            SeedSampleResults(ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, ref count, ref nextId, Capacity);
                         }
-                        if (discCount == 0)
-                        {
-                            SeedSampleDisciplines(
-                                discIds, discNames, discActive,
-                                ref discCount, ref nextDiscId, DiscCapacity);
-                        }
-                        SeedSampleResults(
-                            ids, startNumbers, lastNames, teams, disciplineCodes,
-                            resultsText, places, dates, disqualified,
-                            ref count, ref nextId, Capacity);
-                        Pause();
                         break;
-
                     case "11":
                         ShowSummary(ids, startNumbers, places, disqualified, count);
-                        Pause();
                         break;
-
                     case "12":
                         ShowAbout();
-                        Pause();
                         break;
-
                     case "13":
                         RunSymbolCodeExperiment();
-                        Pause();
                         break;
-
                     case "14":
                         ChangePassword(hashes, currentUserIdx);
-                        Pause();
                         break;
-
                     case "15":
                         Console.WriteLine($"Ви вийшли з облікового запису {logins[currentUserIdx]}.");
                         currentUserIdx = -1;
-                        Pause();
                         break;
-
                     case "0":
                         running = false;
-                        Console.WriteLine("Роботу завершено. До побачення!");
-                        break;
-
+                        Console.WriteLine("Роботу завершено.");
+                        continue;
                     default:
-                        Console.WriteLine("Помилка: немає такого пункту меню. Спробуйте ще раз.");
-                        Pause();
+                        Console.WriteLine("Помилка: немає такого пункту меню.");
                         break;
                 }
+                Pause();
             }
         }
 
-        static string PathTo(string name)
-        {
-            return Path.Combine(AppContext.BaseDirectory, name);
-        }
-
-        static string RecordToLine(
-            int id, int startNumber, string lastName, string team, int disciplineCode,
-            string resultText, string place, DateTime date, bool isDisqualified)
-        {
-            return id.ToString(CultureInfo.InvariantCulture) + ";"
-                + startNumber.ToString(CultureInfo.InvariantCulture) + ";"
-                + lastName + ";"
-                + team + ";"
-                + disciplineCode.ToString(CultureInfo.InvariantCulture) + ";"
-                + resultText + ";"
-                + place + ";"
-                + date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) + ";"
-                + (isDisqualified ? "1" : "0");
-        }
-
-        static bool SaveRecords(
-            int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
-            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count)
-        {
-            string path = PathTo("records.txt");
-            string[] lines = new string[count];
-
-            for (int i = 0; i < count; i++)
-            {
-                lines[i] = RecordToLine(
-                    ids[i], startNumbers[i], lastNames[i], teams[i], disciplineCodes[i],
-                    resultsText[i], places[i], dates[i], disqualified[i]);
-            }
-
-            try
-            {
-                File.WriteAllLines(path, lines, Encoding.UTF8);
-                Console.WriteLine($"Збережено записів результатів: {count}.");
-                return true;
-            }
-            catch (IOException e)
-            {
-                Console.WriteLine($"Не вдалося зберегти записи: {e.Message}");
-                return false;
-            }
-        }
-
-        static void LoadRecords(
-            int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
-            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified,
-            ref int count, ref int nextId, int capacity)
-        {
-            string path = PathTo("records.txt");
-
-            if (!File.Exists(path))
-            {
-                Console.WriteLine("Файл результатів не знайдено, починаємо з порожнього сховища.");
-                return;
-            }
-
-            string[] lines;
-            try
-            {
-                lines = File.ReadAllLines(path, Encoding.UTF8);
-            }
-            catch (IOException e)
-            {
-                Console.WriteLine($"Помилка читання файлу результатів: {e.Message}");
-                return;
-            }
-
-            count = 0;
-            int maxId = 0;
-            int skipped = 0;
-
-            for (int i = 0; i < lines.Length; i++)
-            {
-                if (lines[i].Trim().Length == 0)
-                {
-                    continue;
-                }
-
-                if (count == capacity)
-                {
-                    Console.WriteLine($"Увага: досягнуто ліміт сховища ({capacity} записів), решту рядків пропущено.");
-                    break;
-                }
-
-                string[] parts = lines[i].Split(';');
-                if (parts.Length != 9)
-                {
-                    skipped++;
-                    continue;
-                }
-
-                if (!int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || id <= 0)
-                {
-                    skipped++;
-                    continue;
-                }
-
-                if (!int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int startNumber) || startNumber < 1 || startNumber > 9999)
-                {
-                    skipped++;
-                    continue;
-                }
-
-                if (!int.TryParse(parts[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out int disciplineCode) || disciplineCode < 1)
-                {
-                    skipped++;
-                    continue;
-                }
-
-                if (!DateTime.TryParseExact(parts[7], "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
-                {
-                    skipped++;
-                    continue;
-                }
-
-                bool isDsq;
-                if (parts[8] == "1" || parts[8].ToLower() == "true")
-                {
-                    isDsq = true;
-                }
-                else if (parts[8] == "0" || parts[8].ToLower() == "false")
-                {
-                    isDsq = false;
-                }
-                else
-                {
-                    skipped++;
-                    continue;
-                }
-
-                string lastName = Normalize(parts[2]);
-                string team = Normalize(parts[3]);
-                string resultText = Normalize(parts[5]);
-                string place = Normalize(parts[6]);
-
-                if (lastName.Length == 0 || team.Length == 0 || resultText.Length == 0 || place.Length == 0)
-                {
-                    skipped++;
-                    continue;
-                }
-
-                ids[count] = id;
-                startNumbers[count] = startNumber;
-                lastNames[count] = lastName;
-                teams[count] = team;
-                disciplineCodes[count] = disciplineCode;
-                resultsText[count] = resultText;
-                places[count] = place;
-                dates[count] = date;
-                disqualified[count] = isDsq;
-
-                count++;
-                if (id > maxId)
-                {
-                    maxId = id;
-                }
-            }
-
-            nextId = maxId + 1;
-            Console.WriteLine($"Завантажено записів результатів: {count} (пропущено битих рядків: {skipped}).");
-        }
-
-        static bool IsAdmin(string role)
-        {
-            return role == "адміністратор";
-        }
-
+        static string PathTo(string name) => Path.Combine(AppContext.BaseDirectory, name);
+        static bool IsAdmin(string role) => role == "адміністратор";
         static bool RequireAdmin(string role)
         {
-            if (!IsAdmin(role))
-            {
-                Console.WriteLine("Відмова в доступі: ця дія дозволена лише адміністратору.");
-                return false;
-            }
-            return true;
-        }
-
-        static void ShowAuthMenu()
-        {
-            Console.WriteLine("=== Спортивні змагання (Авторизація) ===");
-            Console.WriteLine("1 - Увійти в систему");
-            Console.WriteLine("2 - Зареєструватися");
-            Console.WriteLine("3 - Дослід із кодами символів (ASCII, Unicode, UTF-8)");
-            Console.WriteLine("0 - Вихід");
-            Console.Write("Ваш вибір: ");
-        }
-
-        static void ShowMenu(string currentLogin, string currentRole)
-        {
-            Console.WriteLine("=== Спортивні змагання ===");
-            Console.WriteLine($"Користувач: {currentLogin} | Роль: {currentRole}");
-            Console.WriteLine("1  - Показати всі записи");
-            if (IsAdmin(currentRole))
-            {
-                Console.WriteLine("2  - Додати запис (результат учасника)");
-            }
-            Console.WriteLine("3  - Знайти за умовою (багатопольний пошук або діапазон)");
-            if (IsAdmin(currentRole))
-            {
-                Console.WriteLine("4  - Змінити запис за номером");
-                Console.WriteLine("5  - Видалити запис за номером");
-            }
-            Console.WriteLine("6  - Зведена таблиця (дисципліни x місяці)");
-            if (IsAdmin(currentRole))
-            {
-                Console.WriteLine("7  - Зберегти дані у файл");
-                Console.WriteLine("8  - Завантажити дані з файлу");
-                Console.WriteLine("9  - Довідник дисциплін (додати / переглянути / вимкнути)");
-                Console.WriteLine("10 - Заповнити сховище тестовими даними");
-            }
-            Console.WriteLine("11 - Підсумки (статистика за один прохід)");
-            Console.WriteLine("12 - Довідка про застосунок");
-            Console.WriteLine("13 - Дослід із кодами символів (ASCII, Unicode, UTF-8)");
-            Console.WriteLine("14 - Змінити пароль");
-            Console.WriteLine("15 - Вийти з облікового запису");
-            Console.WriteLine("0  - Вихід із програми");
-            Console.Write("Ваш вибір: ");
+            if (IsAdmin(role)) return true;
+            Console.WriteLine("Відмова в доступі: дія дозволена лише адміністратору.");
+            return false;
         }
 
         static void Pause()
         {
-            Console.WriteLine("\nНатисніть будь-яку клавішу для продовження...");
+            Console.WriteLine("\nНатисніть будь-яку клавішу...");
             Console.ReadKey(true);
             Console.Clear();
         }
 
-        static int PasswordHash(string password)
+        static void ShowMenu(string login, string role)
         {
-            int hash = 7;
-            for (int i = 0; i < password.Length; i++)
-            {
-                hash = hash * 31 + (int)password[i];
-            }
-            return hash;
-        }
-
-        static string ReadPassword(string prompt)
-        {
-            Console.Write(prompt);
-            string password = "";
-
-            while (true)
-            {
-                ConsoleKeyInfo key = Console.ReadKey(true);
-
-                if (key.Key == ConsoleKey.Enter)
-                {
-                    Console.WriteLine();
-                    return password;
-                }
-
-                if (key.Key == ConsoleKey.Backspace)
-                {
-                    if (password.Length > 0)
-                    {
-                        password = password.Substring(0, password.Length - 1);
-                        Console.Write("\b \b");
-                    }
-                    continue;
-                }
-
-                if (!char.IsControl(key.KeyChar))
-                {
-                    password += key.KeyChar;
-                    Console.Write("*");
-                }
-            }
-        }
-
-        static void SeedDefaultAdmin(
-            int[] userIds, string[] logins, int[] hashes, string[] fullNames,
-            string[] roles, bool[] userActive, ref int userCount, ref int nextUserId, int capacity)
-        {
-            if (userCount == 0 && capacity > 0)
-            {
-                userIds[0] = nextUserId++;
-                logins[0] = "admin";
-                hashes[0] = PasswordHash("admin123");
-                fullNames[0] = "Головний суддя змагань";
-                roles[0] = "адміністратор";
-                userActive[0] = true;
-                userCount = 1;
-            }
-        }
-
-        static string ReadLogin(string prompt, int minLen, int maxLen)
-        {
-            while (true)
-            {
-                Console.Write(prompt);
-                string login = Normalize(Console.ReadLine());
-
-                if (login.Length < minLen || login.Length > maxLen)
-                {
-                    Console.WriteLine($"Помилка: логін має містити від {minLen} до {maxLen} символів.");
-                    continue;
-                }
-
-                if (login.Contains(" "))
-                {
-                    Console.WriteLine("Помилка: логін не може містити пробіли.");
-                    continue;
-                }
-
-                return login;
-            }
-        }
-
-        static bool RegisterUser(
-            int[] userIds, string[] logins, int[] hashes, string[] fullNames,
-            string[] roles, bool[] userActive, ref int userCount, ref int nextUserId, int capacity)
-        {
-            if (userCount == capacity)
-            {
-                Console.WriteLine("Помилка: сховище користувачів заповнене.");
-                return false;
-            }
-
-            Console.WriteLine("=== Реєстрація нового користувача ===");
-            string login = ReadLogin("Логін (3 - 20 символів, без пробілів): ", 3, 20);
-
-            for (int i = 0; i < userCount; i++)
-            {
-                if (logins[i].ToLower() == login.ToLower())
-                {
-                    Console.WriteLine("Помилка: такий логін уже зайнятий.");
-                    return false;
-                }
-            }
-
-            string password = ReadPassword("Пароль (щонайменше 4 символи): ");
-            if (password.Length < 4)
-            {
-                Console.WriteLine("Помилка: пароль закороткий (потрібно мінімум 4 символи).");
-                return false;
-            }
-
-            string fullName = ReadPersonName("Прізвище та ім'я користувача: ", 40);
-
-            userIds[userCount] = nextUserId++;
-            logins[userCount] = login;
-            hashes[userCount] = PasswordHash(password);
-            fullNames[userCount] = fullName;
-            roles[userCount] = "користувач";
-            userActive[userCount] = true;
-            userCount++;
-
-            Console.WriteLine($"Користувача «{login}» успішно зареєстровано з роллю «користувач».");
-            return true;
-        }
-
-        static int LoginUser(string[] logins, int[] hashes, bool[] userActive, int userCount)
-        {
-            Console.WriteLine("=== Вхід у систему ===");
-            string login = ReadLogin("Логін: ", 1, 20);
-            string password = ReadPassword("Пароль: ");
-            int inputHash = PasswordHash(password);
-
-            for (int i = 0; i < userCount; i++)
-            {
-                if (logins[i].ToLower() == login.ToLower() && hashes[i] == inputHash && userActive[i])
-                {
-                    return i;
-                }
-            }
-
-            Console.WriteLine("Помилка: неправильний логін або пароль.");
-            return -1;
-        }
-
-        static void ChangePassword(int[] hashes, int currentUserIdx)
-        {
-            Console.WriteLine("=== Зміна пароля ===");
-            string currentPassword = ReadPassword("Введіть поточний пароль: ");
-
-            if (PasswordHash(currentPassword) != hashes[currentUserIdx])
-            {
-                Console.WriteLine("Помилка: поточний пароль введено неправильно.");
-                return;
-            }
-
-            string newPassword = ReadPassword("Введіть новий пароль (мінімум 4 символи): ");
-            if (newPassword.Length < 4)
-            {
-                Console.WriteLine("Помилка: новий пароль закороткий (потрібно щонайменше 4 символи).");
-                return;
-            }
-
-            string confirmPassword = ReadPassword("Повторіть новий пароль: ");
-            if (newPassword != confirmPassword)
-            {
-                Console.WriteLine("Помилка: введені паролі не збігаються. Зміну скасовано.");
-                return;
-            }
-
-            hashes[currentUserIdx] = PasswordHash(newPassword);
-            Console.WriteLine("Пароль успішно змінено.");
-        }
-
-        static void RunSymbolCodeExperiment()
-        {
-            Console.WriteLine("=== Дослід із кодами символів (Unicode та UTF-8) ===");
-            Console.Write("Введіть рядок для аналізу (або натисніть Enter для прикладу): ");
-            string text = Console.ReadLine();
-
-            if (string.IsNullOrEmpty(text))
-            {
-                text = "Run №1 — Біг 🏅";
-            }
-
-            Console.WriteLine($"\nАналіз рядка: «{text}»");
-            Console.WriteLine($"{"Елемент",-10} {"Код Unicode",14} {"Байт у UTF-8",15}");
-            Console.WriteLine(new string('-', 42));
-
-            TextElementEnumerator enumerator = StringInfo.GetTextElementEnumerator(text);
-            while (enumerator.MoveNext())
-            {
-                string element = enumerator.GetTextElement();
-                int codePoint = char.ConvertToUtf32(element, 0);
-                int utf8Bytes = Encoding.UTF8.GetByteCount(element);
-                Console.WriteLine($"{element,-10} {codePoint,14} {utf8Bytes,15}");
-            }
-
-            Console.WriteLine(new string('-', 42));
-            Console.WriteLine($"Довжина у символах (Length / UTF-16): {text.Length}");
-            Console.WriteLine($"Загальний обсяг у байтах (UTF-8): {Encoding.UTF8.GetByteCount(text)}");
+            Console.WriteLine($"=== Спортивні змагання | {login} ({role}) ===");
+            Console.WriteLine("1 - Показати всі записи");
+            if (IsAdmin(role)) Console.WriteLine("2 - Додати запис");
+            Console.WriteLine("3 - Пошук записів");
+            if (IsAdmin(role)) Console.WriteLine("4 - Змінити запис\n5 - Видалити запис");
+            Console.WriteLine("6 - Зведена таблиця (дисципліни x місяці)");
+            if (IsAdmin(role))
+                Console.WriteLine("7 - Зберегти всі дані у файли\n8 - Завантажити всі дані з файлів\n9 - Довідник дисциплін\n10 - Тестові дані");
+            Console.WriteLine("11 - Підсумки | 12 - Довідка | 13 - Дослід із кодами | 14 - Змінити пароль | 15 - Вийти з акаунта | 0 - Вихід");
+            Console.Write("Ваш вибір: ");
         }
 
         static string Normalize(string input)
         {
-            if (input == null)
-            {
-                return "";
-            }
-
-            string result = input.Trim();
-            while (result.Contains("  "))
-            {
-                result = result.Replace("  ", " ");
-            }
-
-            return result;
+            if (input == null) return "";
+            string res = input.Trim();
+            while (res.Contains("  ")) res = res.Replace("  ", " ");
+            return res;
         }
 
         static string Fit(string value, int width)
         {
-            if (value == null)
-            {
-                value = "";
-            }
-
-            if (value.Length <= width)
-            {
-                return value.PadRight(width);
-            }
-
-            return value.Substring(0, width - 1) + "…";
+            value ??= "";
+            return value.Length <= width ? value.PadRight(width) : value.Substring(0, width - 1) + "…";
         }
 
-        static bool LooksLikePersonName(string value)
+        static bool IsValidContent(string value, int mode)
         {
-            if (value.Length < 2)
-            {
-                return false;
-            }
-
-            int letterCount = 0;
+            if (mode == 0) return true;
+            if (mode == 3) return !value.Contains(" ");
+            int letters = 0;
             for (int i = 0; i < value.Length; i++)
             {
                 char c = value[i];
-                if (char.IsLetter(c))
-                {
-                    letterCount++;
-                }
-                else if (c != ' ' && c != '-' && c != '\'')
-                {
-                    return false;
-                }
+                if (char.IsLetter(c)) letters++;
+                else if (mode == 1 && c != ' ' && c != '-' && c != '\'') return false;
+                else if (mode == 2 && !char.IsDigit(c) && c != ' ' && c != '-' && c != '\'' && c != '«' && c != '»' && c != '"') return false;
             }
-
-            return letterCount >= 2;
+            return letters >= 2;
         }
 
-        static bool LooksLikeTitle(string value)
-        {
-            if (value.Length < 2)
-            {
-                return false;
-            }
-
-            int letterCount = 0;
-            for (int i = 0; i < value.Length; i++)
-            {
-                char c = value[i];
-                if (char.IsLetter(c))
-                {
-                    letterCount++;
-                }
-                else if (!char.IsDigit(c) && c != ' ' && c != '-' && c != '\'' && c != '«' && c != '»' && c != '"')
-                {
-                    return false;
-                }
-            }
-
-            return letterCount >= 2;
-        }
-
-        static string ReadPersonName(string prompt, int maxLength)
+        static string ReadValidatedText(string prompt, int minLen, int maxLen, int mode)
         {
             while (true)
             {
                 Console.Write(prompt);
-                string value = Normalize(Console.ReadLine());
-
-                if (value.Length < 2)
+                string val = Normalize(Console.ReadLine());
+                if (val.Length < minLen || val.Length > maxLen || val.Contains(";") || !IsValidContent(val, mode))
                 {
-                    Console.WriteLine("Помилка: прізвище має містити щонайменше 2 символи.");
+                    Console.WriteLine($"Помилка введення (довжина {minLen}–{maxLen}, без «;» та зайвих символів).");
                     continue;
                 }
-
-                if (value.Length > maxLength)
-                {
-                    Console.WriteLine($"Помилка: максимальна довжина — {maxLength} символів.");
-                    continue;
-                }
-
-                if (!LooksLikePersonName(value))
-                {
-                    Console.WriteLine("Помилка: прізвище може містити лише літери, пробіли, дефіси й апострофи (щонайменше 2 літери).");
-                    continue;
-                }
-
-                return value;
-            }
-        }
-
-        static string ReadTitleText(string prompt, int maxLength)
-        {
-            while (true)
-            {
-                Console.Write(prompt);
-                string value = Normalize(Console.ReadLine());
-
-                if (value.Length < 2)
-                {
-                    Console.WriteLine("Помилка: назва має містити щонайменше 2 символи.");
-                    continue;
-                }
-
-                if (value.Length > maxLength)
-                {
-                    Console.WriteLine($"Помилка: максимальна довжина — {maxLength} символів.");
-                    continue;
-                }
-
-                if (!LooksLikeTitle(value))
-                {
-                    Console.WriteLine("Помилка: назва має містити щонайменше 2 літери та не містити службових символів.");
-                    continue;
-                }
-
-                return value;
+                return val;
             }
         }
 
@@ -825,50 +226,8 @@ namespace SportsCompetitions
             while (true)
             {
                 Console.Write(prompt);
-                string input = Normalize(Console.ReadLine());
-
-                if (!int.TryParse(input, out int value))
-                {
-                    Console.WriteLine("Помилка: введено не ціле число. Спробуйте ще раз.");
-                    continue;
-                }
-
-                if (value < min || value > max)
-                {
-                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}. Спробуйте ще раз.");
-                    continue;
-                }
-
-                return value;
-            }
-        }
-
-        static string ReadNonEmptyText(string prompt, int maxLength)
-        {
-            while (true)
-            {
-                Console.Write(prompt);
-                string value = Normalize(Console.ReadLine());
-
-                if (value.Length == 0)
-                {
-                    Console.WriteLine("Помилка: рядок не може бути порожнім. Спробуйте ще раз.");
-                    continue;
-                }
-
-                if (value.Length > maxLength)
-                {
-                    Console.WriteLine($"Помилка: максимальна довжина — {maxLength} символів. Спробуйте ще раз.");
-                    continue;
-                }
-
-                if (value.Contains(";"))
-                {
-                    Console.WriteLine("Помилка: символ «;» заборонений у текстових полях.");
-                    continue;
-                }
-
-                return value;
+                if (int.TryParse(Normalize(Console.ReadLine()), out int val) && val >= min && val <= max) return val;
+                Console.WriteLine($"Помилка: введіть ціле число від {min} до {max}.");
             }
         }
 
@@ -877,14 +236,9 @@ namespace SportsCompetitions
             while (true)
             {
                 Console.Write(prompt);
-                string input = Normalize(Console.ReadLine());
-
-                if (DateTime.TryParseExact(input, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
-                {
-                    return date;
-                }
-
-                Console.WriteLine("Помилка: введіть коректну дату у форматі дд.мм.рррр (наприклад, 15.05.2026).");
+                if (DateTime.TryParseExact(Normalize(Console.ReadLine()), "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dt))
+                    return dt;
+                Console.WriteLine("Помилка: формат дати дд.мм.рррр.");
             }
         }
 
@@ -893,889 +247,529 @@ namespace SportsCompetitions
             while (true)
             {
                 Console.Write(prompt);
-                string normalized = Normalize(Console.ReadLine()).ToLower();
-
-                if (normalized == "так" || normalized == "т" || normalized == "yes" || normalized == "y")
-                {
-                    return true;
-                }
-                if (normalized == "ні" || normalized == "н" || normalized == "no" || normalized == "n")
-                {
-                    return false;
-                }
-
+                string s = Normalize(Console.ReadLine()).ToLower();
+                if (s == "так" || s == "т" || s == "yes" || s == "y") return true;
+                if (s == "ні" || s == "н" || s == "no" || s == "n") return false;
                 Console.WriteLine("Помилка: введіть «так» або «ні».");
             }
         }
 
-        static int FindDisciplineIndex(int[] discIds, int discCount, int code)
+        static bool TryParseFlag(string text, out bool result)
         {
+            string s = text.Trim().ToLower();
+            if (s == "1" || s == "true") { result = true; return true; }
+            if (s == "0" || s == "false") { result = false; return true; }
+            result = false;
+            return false;
+        }
+
+        static bool SaveDisciplines(int[] discIds, string[] discNames, bool[] discActive, int discCount)
+        {
+            string[] lines = new string[discCount];
             for (int i = 0; i < discCount; i++)
+                lines[i] = $"{discIds[i]};{discNames[i]};{(discActive[i] ? "1" : "0")}";
+            try
             {
-                if (discIds[i] == code)
+                File.WriteAllLines(PathTo("disciplines.txt"), lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено дисциплін: {discCount}.");
+                return true;
+            }
+            catch (IOException e) { Console.WriteLine($"Помилка запису дисциплін: {e.Message}"); return false; }
+        }
+
+        static void LoadDisciplines(int[] discIds, string[] discNames, bool[] discActive, ref int discCount, ref int nextDiscId, int cap)
+        {
+            string path = PathTo("disciplines.txt");
+            if (!File.Exists(path)) { Console.WriteLine("Файл disciplines.txt не знайдено."); return; }
+            string[] lines;
+            try { lines = File.ReadAllLines(path, Encoding.UTF8); }
+            catch (IOException e) { Console.WriteLine($"Помилка читання disciplines.txt: {e.Message}"); return; }
+
+            discCount = 0;
+            int maxId = 0, skipped = 0;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;
+                if (discCount == cap) break;
+                string[] p = lines[i].Split(';');
+                if (p.Length != 3 || !int.TryParse(p[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || id <= 0 || !TryParseFlag(p[2], out bool act))
+                { skipped++; continue; }
+                string name = Normalize(p[1]);
+                if (name.Length == 0) { skipped++; continue; }
+                discIds[discCount] = id; discNames[discCount] = name; discActive[discCount] = act;
+                discCount++;
+                if (id > maxId) maxId = id;
+            }
+            nextDiscId = maxId + 1;
+            Console.WriteLine($"Завантажено дисциплін: {discCount} (пропущено: {skipped}).");
+        }
+
+        static bool SaveRecords(int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes, string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count)
+        {
+            string[] lines = new string[count];
+            for (int i = 0; i < count; i++)
+                lines[i] = $"{ids[i]};{startNumbers[i]};{lastNames[i]};{teams[i]};{disciplineCodes[i]};{resultsText[i]};{places[i]};{dates[i].ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)};{(disqualified[i] ? "1" : "0")}";
+            try
+            {
+                File.WriteAllLines(PathTo("records.txt"), lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено записів результатів: {count}.");
+                return true;
+            }
+            catch (IOException e) { Console.WriteLine($"Помилка запису результатів: {e.Message}"); return false; }
+        }
+
+        static void LoadRecords(int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes, string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, ref int count, ref int nextId, int cap)
+        {
+            string path = PathTo("records.txt");
+            if (!File.Exists(path)) { Console.WriteLine("Файл records.txt не знайдено."); return; }
+            string[] lines;
+            try { lines = File.ReadAllLines(path, Encoding.UTF8); }
+            catch (IOException e) { Console.WriteLine($"Помилка читання records.txt: {e.Message}"); return; }
+
+            count = 0;
+            int maxId = 0, skipped = 0;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;
+                if (count == cap) break;
+                string[] p = lines[i].Split(';');
+                if (p.Length != 9
+                    || !int.TryParse(p[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || id <= 0
+                    || !int.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int st) || st < 1 || st > 9999
+                    || !int.TryParse(p[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out int dc) || dc < 1
+                    || !DateTime.TryParseExact(p[7], "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dt)
+                    || !TryParseFlag(p[8], out bool dsq))
+                { skipped++; continue; }
+
+                string ln = Normalize(p[2]), tm = Normalize(p[3]), rs = Normalize(p[5]), pl = Normalize(p[6]);
+                if (ln.Length == 0 || tm.Length == 0 || rs.Length == 0 || pl.Length == 0) { skipped++; continue; }
+
+                ids[count] = id; startNumbers[count] = st; lastNames[count] = ln; teams[count] = tm;
+                disciplineCodes[count] = dc; resultsText[count] = rs; places[count] = pl; dates[count] = dt; disqualified[count] = dsq;
+                count++;
+                if (id > maxId) maxId = id;
+            }
+            nextId = maxId + 1;
+            Console.WriteLine($"Завантажено записів результатів: {count} (пропущено: {skipped}).");
+        }
+
+        static bool SaveUsers(int[] userIds, string[] logins, int[] hashes, string[] fullNames, string[] roles, bool[] userActive, int userCount)
+        {
+            string[] lines = new string[userCount];
+            for (int i = 0; i < userCount; i++)
+                lines[i] = $"{userIds[i]};{logins[i]};{hashes[i]};{fullNames[i]};{roles[i]};{(userActive[i] ? "1" : "0")}";
+            try
+            {
+                File.WriteAllLines(PathTo("users.txt"), lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено користувачів: {userCount}.");
+                return true;
+            }
+            catch (IOException e) { Console.WriteLine($"Помилка запису користувачів: {e.Message}"); return false; }
+        }
+
+        static void LoadUsers(int[] userIds, string[] logins, int[] hashes, string[] fullNames, string[] roles, bool[] userActive, ref int userCount, ref int nextUserId, int cap)
+        {
+            string path = PathTo("users.txt");
+            if (!File.Exists(path))
+            {
+                userCount = 0; nextUserId = 1;
+                SeedDefaultAdmin(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId, cap);
+                Console.WriteLine("Файл users.txt не знайдено, створено admin / admin123.");
+                return;
+            }
+            string[] lines;
+            try { lines = File.ReadAllLines(path, Encoding.UTF8); }
+            catch (IOException e) { Console.WriteLine($"Помилка читання users.txt: {e.Message}"); return; }
+
+            userCount = 0;
+            int maxId = 0, skipped = 0;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;
+                if (userCount == cap) break;
+                string[] p = lines[i].Split(';');
+                if (p.Length != 6
+                    || !int.TryParse(p[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || id <= 0
+                    || !int.TryParse(p[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int h)
+                    || !TryParseFlag(p[5], out bool act))
+                { skipped++; continue; }
+
+                string lg = Normalize(p[1]), fn = Normalize(p[3]), rl = Normalize(p[4]);
+                if (lg.Length == 0 || fn.Length == 0 || rl.Length == 0) { skipped++; continue; }
+
+                userIds[userCount] = id; logins[userCount] = lg; hashes[userCount] = h;
+                fullNames[userCount] = fn; roles[userCount] = rl; userActive[userCount] = act;
+                userCount++;
+                if (id > maxId) maxId = id;
+            }
+            nextUserId = maxId + 1;
+            if (userCount == 0)
+                SeedDefaultAdmin(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId, cap);
+            Console.WriteLine($"Завантажено користувачів: {userCount} (пропущено: {skipped}).");
+        }
+
+        static void SaveAllData(
+            int[] discIds, string[] discNames, bool[] discActive, int discCount,
+            int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes, string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count,
+            int[] userIds, string[] logins, int[] hashes, string[] fullNames, string[] roles, bool[] userActive, int userCount)
+        {
+            SaveDisciplines(discIds, discNames, discActive, discCount);
+            SaveRecords(ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count);
+            SaveUsers(userIds, logins, hashes, fullNames, roles, userActive, userCount);
+        }
+
+        static void LoadAllData(
+            int[] discIds, string[] discNames, bool[] discActive, ref int discCount, ref int nextDiscId, int discCap,
+            int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes, string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, ref int count, ref int nextId, int cap,
+            int[] userIds, string[] logins, int[] hashes, string[] fullNames, string[] roles, bool[] userActive, ref int userCount, ref int nextUserId, int userCap)
+        {
+            LoadDisciplines(discIds, discNames, discActive, ref discCount, ref nextDiscId, discCap);
+            LoadRecords(ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, ref count, ref nextId, cap);
+            LoadUsers(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId, userCap);
+        }
+
+        static int PasswordHash(string password)
+        {
+            int hash = 7;
+            for (int i = 0; i < password.Length; i++) hash = hash * 31 + (int)password[i];
+            return hash;
+        }
+
+        static string ReadPassword(string prompt)
+        {
+            Console.Write(prompt);
+            string pass = "";
+            while (true)
+            {
+                ConsoleKeyInfo k = Console.ReadKey(true);
+                if (k.Key == ConsoleKey.Enter) { Console.WriteLine(); return pass; }
+                if (k.Key == ConsoleKey.Backspace && pass.Length > 0)
                 {
-                    return i;
+                    pass = pass.Substring(0, pass.Length - 1);
+                    Console.Write("\b \b");
+                }
+                else if (!char.IsControl(k.KeyChar))
+                {
+                    pass += k.KeyChar;
+                    Console.Write("*");
                 }
             }
+        }
+
+        static void SeedDefaultAdmin(int[] userIds, string[] logins, int[] hashes, string[] fullNames, string[] roles, bool[] userActive, ref int userCount, ref int nextUserId, int cap)
+        {
+            if (userCount == 0 && cap > 0)
+            {
+                userIds[0] = nextUserId++; logins[0] = "admin"; hashes[0] = PasswordHash("admin123");
+                fullNames[0] = "Головний суддя"; roles[0] = "адміністратор"; userActive[0] = true;
+                userCount = 1;
+            }
+        }
+
+        static int FindLoginIndex(string[] logins, int userCount, string login)
+        {
+            for (int i = 0; i < userCount; i++)
+                if (logins[i].ToLower() == login.ToLower()) return i;
+            return -1;
+        }
+
+        static void RegisterUser(int[] userIds, string[] logins, int[] hashes, string[] fullNames, string[] roles, bool[] userActive, ref int userCount, ref int nextUserId, int cap)
+        {
+            if (userCount == cap) { Console.WriteLine("Сховище користувачів заповнене."); return; }
+            string login = ReadValidatedText("Логін (3–20 символів): ", 3, 20, 3);
+            if (FindLoginIndex(logins, userCount, login) != -1) { Console.WriteLine("Такий логін уже зайнятий."); return; }
+            string pass = ReadPassword("Пароль (мін. 4 символи): ");
+            if (pass.Length < 4) { Console.WriteLine("Пароль закороткий."); return; }
+            string fullName = ReadValidatedText("Прізвище та ім'я: ", 2, 40, 1);
+
+            userIds[userCount] = nextUserId++; logins[userCount] = login; hashes[userCount] = PasswordHash(pass);
+            fullNames[userCount] = fullName; roles[userCount] = "користувач"; userActive[userCount] = true;
+            userCount++;
+            Console.WriteLine($"Користувача «{login}» створено.");
+        }
+
+        static int LoginUser(string[] logins, int[] hashes, bool[] userActive, int userCount)
+        {
+            string login = ReadValidatedText("Логін: ", 1, 20, 3);
+            int hash = PasswordHash(ReadPassword("Пароль: "));
+            int idx = FindLoginIndex(logins, userCount, login);
+            if (idx != -1 && hashes[idx] == hash && userActive[idx]) return idx;
+            Console.WriteLine("Неправильний логін або пароль.");
+            return -1;
+        }
+
+        static void ChangePassword(int[] hashes, int idx)
+        {
+            if (PasswordHash(ReadPassword("Поточний пароль: ")) != hashes[idx]) { Console.WriteLine("Неправильний поточний пароль."); return; }
+            string p1 = ReadPassword("Новий пароль (мін. 4 символи): ");
+            if (p1.Length < 4) { Console.WriteLine("Пароль закороткий."); return; }
+            if (p1 != ReadPassword("Повторіть новий пароль: ")) { Console.WriteLine("Паролі не збігаються."); return; }
+            hashes[idx] = PasswordHash(p1);
+            Console.WriteLine("Пароль змінено.");
+        }
+
+        static void RunSymbolCodeExperiment()
+        {
+            Console.Write("Рядок для аналізу (Enter — приклад): ");
+            string text = Console.ReadLine();
+            if (string.IsNullOrEmpty(text)) text = "Run №1 — Біг 🏅";
+            Console.WriteLine($"\n{"Елемент",-10} {"Unicode",10} {"Байт UTF-8",12}\n" + new string('-', 34));
+            TextElementEnumerator e = StringInfo.GetTextElementEnumerator(text);
+            while (e.MoveNext())
+            {
+                string el = e.GetTextElement();
+                Console.WriteLine($"{el,-10} {char.ConvertToUtf32(el, 0),10} {Encoding.UTF8.GetByteCount(el),12}");
+            }
+            Console.WriteLine($"Символів (Length): {text.Length}, байтів (UTF-8): {Encoding.UTF8.GetByteCount(text)}");
+        }
+
+        static int FindIndexById(int[] ids, int count, int id)
+        {
+            for (int i = 0; i < count; i++) if (ids[i] == id) return i;
             return -1;
         }
 
         static string GetDisciplineName(int[] discIds, string[] discNames, int discCount, int code)
         {
-            for (int i = 0; i < discCount; i++)
-            {
-                if (discIds[i] == code)
-                {
-                    return discNames[i];
-                }
-            }
-            return "(невідома)";
+            int idx = FindIndexById(discIds, discCount, code);
+            return idx == -1 ? "(невідома)" : discNames[idx];
         }
 
-        static int CountActiveDisciplines(bool[] discActive, int discCount)
+        static int SelectActiveDiscipline(int[] discIds, string[] discNames, bool[] discActive, int discCount)
         {
-            int active = 0;
             for (int i = 0; i < discCount; i++)
-            {
-                if (discActive[i])
-                {
-                    active++;
-                }
-            }
-            return active;
-        }
-
-        static int SelectActiveDisciplineCode(int[] discIds, string[] discNames, bool[] discActive, int discCount)
-        {
-            Console.WriteLine("Доступні активні дисципліни:");
-            for (int i = 0; i < discCount; i++)
-            {
-                if (discActive[i])
-                {
-                    Console.WriteLine($"  {discIds[i]} - {discNames[i]}");
-                }
-            }
-
+                if (discActive[i]) Console.WriteLine($"  {discIds[i]} - {discNames[i]}");
             while (true)
             {
-                int code = ReadInt("Оберіть код дисципліни зі списку вище: ", 1, int.MaxValue);
-                int idx = FindDisciplineIndex(discIds, discCount, code);
-
-                if (idx == -1)
-                {
-                    Console.WriteLine("Помилка: дисципліни з таким кодом не існує.");
-                    continue;
-                }
-
-                if (!discActive[idx])
-                {
-                    Console.WriteLine($"Помилка: дисципліна «{discNames[idx]}» вимкнена і недоступна для вибору.");
-                    continue;
-                }
-
-                return code;
+                int code = ReadInt("Код дисципліни: ", 1, int.MaxValue);
+                int idx = FindIndexById(discIds, discCount, code);
+                if (idx != -1 && discActive[idx]) return code;
+                Console.WriteLine("Помилка: дисципліна не існує або вимкнена.");
             }
         }
 
-        static int[,] BuildPivotGrid(
-            int[] disciplineCodes, string[] places, bool[] disqualified, DateTime[] dates,
-            int count, int[] discIds, int discCount, bool sumMedalsMode)
+        static void ManageDisciplinesMenu(string role, int[] discIds, string[] discNames, bool[] discActive, ref int discCount, ref int nextDiscId, int cap)
         {
-            int[,] grid = new int[discCount, 12];
-
-            for (int k = 0; k < count; k++)
+            if (!RequireAdmin(role)) return;
+            Console.Write("1 - Список | 2 - Додати | 3 - Вимкнути | 4 - Базові 5: ");
+            string ch = Normalize(Console.ReadLine());
+            if (ch == "1")
+                for (int i = 0; i < discCount; i++) Console.WriteLine($"{discIds[i],3} | {Fit(discNames[i], 28)} | {(discActive[i] ? "активна" : "вимкнена")}");
+            else if (ch == "2" && discCount < cap)
             {
-                int row = FindDisciplineIndex(discIds, discCount, disciplineCodes[k]);
-                int col = dates[k].Month - 1;
-
-                if (row >= 0 && col >= 0 && col < 12)
-                {
-                    if (!sumMedalsMode)
-                    {
-                        grid[row, col]++;
-                    }
-                    else if (!disqualified[k])
-                    {
-                        string p = places[k].Trim();
-                        if (p == "1" || p == "2" || p == "3")
-                        {
-                            grid[row, col]++;
-                        }
-                    }
-                }
+                string name = ReadValidatedText("Назва дисципліни: ", 2, 60, 2);
+                for (int i = 0; i < discCount; i++) if (discNames[i].ToLower() == name.ToLower()) { Console.WriteLine("Така дисципліна вже є."); return; }
+                discIds[discCount] = nextDiscId++; discNames[discCount] = name; discActive[discCount++] = true;
+                Console.WriteLine("Додано.");
             }
-
-            return grid;
+            else if (ch == "3")
+            {
+                int idx = FindIndexById(discIds, discCount, ReadInt("Код для вимкнення: ", 1, int.MaxValue));
+                if (idx != -1) { discActive[idx] = false; Console.WriteLine("Вимкнено."); }
+                else Console.WriteLine("Не знайдено.");
+            }
+            else if (ch == "4") SeedSampleDisciplines(discIds, discNames, discActive, ref discCount, ref nextDiscId, cap);
         }
 
-        static void PrintPivotTable(int[,] grid, string[] discNames, string modeTitle)
+        static void SeedSampleDisciplines(int[] discIds, string[] discNames, bool[] discActive, ref int discCount, ref int nextDiscId, int cap)
         {
-            int rows = grid.GetLength(0);
-            int cols = grid.GetLength(1);
-            string[] months = { "Січ", "Лют", "Бер", "Кві", "Тра", "Чер", "Лип", "Сер", "Вер", "Жов", "Лис", "Гру" };
-
-            int[] colTotals = new int[cols];
-            int sumOfRowTotals = 0;
-
-            Console.WriteLine($"=== Зведена таблиця ({modeTitle}) ===\n");
-
-            Console.Write($"{"Дисципліна",-20}");
-            for (int j = 0; j < cols; j++)
+            string[] defs = { "Біг 100 м", "Стрибки у довжину", "Біг 400 м", "Метання списа", "Естафета 4х100 м з перешкодами (фінал)" };
+            for (int i = 0; i < defs.Length && discCount < cap; i++)
             {
-                Console.Write($"{months[j],5}");
+                bool ex = false;
+                for (int j = 0; j < discCount; j++) if (discNames[j].ToLower() == defs[i].ToLower()) ex = true;
+                if (!ex) { discIds[discCount] = nextDiscId++; discNames[discCount] = defs[i]; discActive[discCount++] = true; }
             }
-            Console.WriteLine($"{"Разом",8}");
-            Console.WriteLine(new string('-', 20 + cols * 5 + 8));
-
-            for (int i = 0; i < rows; i++)
-            {
-                int rowTotal = 0;
-                Console.Write($"{Fit(discNames[i], 20)}");
-
-                for (int j = 0; j < cols; j++)
-                {
-                    int val = grid[i, j];
-                    rowTotal += val;
-                    colTotals[j] += val;
-                    Console.Write($"{val,5}");
-                }
-
-                sumOfRowTotals += rowTotal;
-                Console.WriteLine($"{rowTotal,8}");
-            }
-
-            Console.WriteLine(new string('-', 20 + cols * 5 + 8));
-
-            int sumOfColTotals = 0;
-            Console.Write($"{"Разом по місяцях",-20}");
-            for (int j = 0; j < cols; j++)
-            {
-                sumOfColTotals += colTotals[j];
-                Console.Write($"{colTotals[j],5}");
-            }
-            Console.WriteLine($"{sumOfRowTotals,8}");
-
-            Console.WriteLine($"\nПеревірка підсумків: сума по рядках = {sumOfRowTotals}, сума по стовпцях = {sumOfColTotals} (значення збігаються).");
-        }
-
-        static void RunPivotTable(
-            int[] disciplineCodes, string[] places, bool[] disqualified, DateTime[] dates,
-            int count, int[] discIds, string[] discNames, int discCount)
-        {
-            if (discCount == 0)
-            {
-                Console.WriteLine("Довідник дисциплін порожній. Неможливо побудувати зведену таблицю.");
-                return;
-            }
-
-            if (count == 0)
-            {
-                Console.WriteLine("Сховище записів порожнє. Немає даних для зведеної таблиці.");
-                return;
-            }
-
-            Console.WriteLine("=== Режим зведеної таблиці (Дисципліни x Місяці) ===");
-            Console.WriteLine("1 - Кількість записів (учасників)");
-            Console.WriteLine("2 - Сума медалей (дійсні призові місця 1–3)");
-            Console.Write("Оберіть режим відображення: ");
-            string mode = Normalize(Console.ReadLine());
-            Console.WriteLine();
-
-            if (mode == "1")
-            {
-                int[,] grid = BuildPivotGrid(disciplineCodes, places, disqualified, dates, count, discIds, discCount, false);
-                PrintPivotTable(grid, discNames, "кількість записів");
-            }
-            else if (mode == "2")
-            {
-                int[,] grid = BuildPivotGrid(disciplineCodes, places, disqualified, dates, count, discIds, discCount, true);
-                PrintPivotTable(grid, discNames, "сума медалей за призові місця 1–3");
-            }
-            else
-            {
-                Console.WriteLine("Помилка: невідомий режим зведеної таблиці.");
-            }
-        }
-
-        static void PrintAllDisciplines(int[] discIds, string[] discNames, bool[] discActive, int discCount)
-        {
-            if (discCount == 0)
-            {
-                Console.WriteLine("Довідник дисциплін порожній.");
-                return;
-            }
-
-            Console.WriteLine("=== Довідник дисциплін ===");
-            Console.WriteLine($"{"Код",5} {"Назва дисципліни",-24} {"Стан",12}");
-            Console.WriteLine(new string('-', 43));
-
-            for (int i = 0; i < discCount; i++)
-            {
-                string status = discActive[i] ? "активна" : "вимкнена";
-                Console.WriteLine($"{discIds[i],5} {Fit(discNames[i], 24)} {status,12}");
-            }
-        }
-
-        static void AddDiscipline(
-            int[] discIds, string[] discNames, bool[] discActive,
-            ref int discCount, ref int nextDiscId, int discCapacity)
-        {
-            if (discCount == discCapacity)
-            {
-                Console.WriteLine("Помилка: довідник дисциплін заповнений.");
-                return;
-            }
-
-            string name = ReadTitleText("Введіть назву нової дисципліни: ", 60);
-
-            for (int i = 0; i < discCount; i++)
-            {
-                if (discNames[i].ToLower() == name.ToLower())
-                {
-                    Console.WriteLine($"Помилка: дисципліна «{discNames[i]}» уже існує в довіднику (код {discIds[i]}).");
-                    return;
-                }
-            }
-
-            discIds[discCount] = nextDiscId;
-            discNames[discCount] = name;
-            discActive[discCount] = true;
-
-            discCount++;
-            nextDiscId++;
-
-            Console.WriteLine($"Дисципліну «{name}» додано під кодом {discIds[discCount - 1]}.");
-        }
-
-        static void DeactivateDiscipline(int[] discIds, string[] discNames, bool[] discActive, int discCount)
-        {
-            if (discCount == 0)
-            {
-                Console.WriteLine("Довідник порожній. Немає позицій для вимкнення.");
-                return;
-            }
-
-            PrintAllDisciplines(discIds, discNames, discActive, discCount);
-            int code = ReadInt("\nВведіть код дисципліни для вимкнення: ", 1, int.MaxValue);
-            int index = FindDisciplineIndex(discIds, discCount, code);
-
-            if (index == -1)
-            {
-                Console.WriteLine($"Дисципліни з кодом {code} не знайдено.");
-                return;
-            }
-
-            if (!discActive[index])
-            {
-                Console.WriteLine($"Дисципліна «{discNames[index]}» уже вимкнена.");
-                return;
-            }
-
-            discActive[index] = false;
-            Console.WriteLine($"Дисципліну «{discNames[index]}» (код {code}) вимкнено. Старі записи збережуть її назву.");
-        }
-
-        static void SeedSampleDisciplines(
-            int[] discIds, string[] discNames, bool[] discActive,
-            ref int discCount, ref int nextDiscId, int discCapacity)
-        {
-            string[] defaults =
-            {
-                "Біг 100 м",
-                "Стрибки у довжину",
-                "Біг 400 м",
-                "Метання списа",
-                "Естафета 4х100 м з перешкодами (фінал)"
-            };
-            int added = 0;
-
-            for (int i = 0; i < defaults.Length; i++)
-            {
-                if (discCount == discCapacity)
-                {
-                    break;
-                }
-
-                bool exists = false;
-                for (int j = 0; j < discCount; j++)
-                {
-                    if (discNames[j].ToLower() == defaults[i].ToLower())
-                    {
-                        exists = true;
-                        break;
-                    }
-                }
-
-                if (!exists)
-                {
-                    discIds[discCount] = nextDiscId;
-                    discNames[discCount] = defaults[i];
-                    discActive[discCount] = true;
-                    discCount++;
-                    nextDiscId++;
-                    added++;
-                }
-            }
-
-            Console.WriteLine($"Додано стандартних дисциплін: {added}. Усього у довіднику: {discCount}.");
-        }
-
-        static void ManageDisciplinesMenu(
-            string currentRole,
-            int[] discIds, string[] discNames, bool[] discActive,
-            ref int discCount, ref int nextDiscId, int discCapacity)
-        {
-            if (!RequireAdmin(currentRole))
-            {
-                return;
-            }
-
-            Console.WriteLine("=== Керування довідником дисциплін ===");
-            Console.WriteLine("1 - Показати всі дисципліни");
-            Console.WriteLine("2 - Додати нову дисципліну");
-            Console.WriteLine("3 - Вимкнути дисципліну (замість видалення)");
-            Console.WriteLine("4 - Заповнити довідник 5 базовими дисциплінами");
-            Console.Write("Ваш вибір: ");
-            string subChoice = Normalize(Console.ReadLine());
-            Console.WriteLine();
-
-            switch (subChoice)
-            {
-                case "1":
-                    PrintAllDisciplines(discIds, discNames, discActive, discCount);
-                    break;
-                case "2":
-                    AddDiscipline(discIds, discNames, discActive, ref discCount, ref nextDiscId, discCapacity);
-                    break;
-                case "3":
-                    DeactivateDiscipline(discIds, discNames, discActive, discCount);
-                    break;
-                case "4":
-                    SeedSampleDisciplines(discIds, discNames, discActive, ref discCount, ref nextDiscId, discCapacity);
-                    break;
-                default:
-                    Console.WriteLine("Помилка: невідома дія довідника.");
-                    break;
-            }
-        }
-
-        static int FindIndexById(int[] ids, int count, int id)
-        {
-            for (int i = 0; i < count; i++)
-            {
-                if (ids[i] == id)
-                {
-                    return i;
-                }
-            }
-            return -1;
+            Console.WriteLine($"У довіднику дисциплін: {discCount}.");
         }
 
         static void PrintTableHeader()
         {
-            Console.WriteLine(
-                $"{"№",4} {"Старт",6} {"Прізвище",-15} {"Команда",-15} {"Дисципліна",-20} {"Результат",-12} {"Місце",-6} {"Дата",-11} {"Дискв.",6}");
+            Console.WriteLine($"{"№",4} {"Старт",6} {"Прізвище",-15} {"Команда",-15} {"Дисципліна",-20} {"Результат",-12} {"Місце",-6} {"Дата",-11} {"Дискв.",6}");
             Console.WriteLine(new string('-', 104));
         }
 
-        static void PrintTableRow(
-            int id, int startNumber, string lastName, string team, string disciplineName,
-            string resultText, string place, DateTime date, bool isDisqualified)
+        static void PrintTableRow(int id, int st, string ln, string tm, string dn, string res, string pl, DateTime dt, bool dsq)
         {
-            string dsqMark = isDisqualified ? "так" : "ні";
-            Console.WriteLine(
-                $"{id,4} {startNumber,6} {Fit(lastName, 15)} {Fit(team, 15)} {Fit(disciplineName, 20)} {Fit(resultText, 12)} {Fit(place, 6)} {date:dd.MM.yyyy} {dsqMark,6}");
+            Console.WriteLine($"{id,4} {st,6} {Fit(ln, 15)} {Fit(tm, 15)} {Fit(dn, 20)} {Fit(res, 12)} {Fit(pl, 6)} {dt:dd.MM.yyyy} {(dsq ? "так" : "ні"),6}");
         }
 
-        static bool MatchesText(string source, string query, bool startsWithOnly)
+        static void PrintAllResults(int[] ids, int[] st, string[] ln, string[] tm, int[] dc, string[] rs, string[] pl, DateTime[] dt, bool[] dsq, int count, int[] discIds, string[] discNames, int discCount)
         {
-            if (startsWithOnly)
-            {
-                return source.StartsWith(query, StringComparison.OrdinalIgnoreCase);
-            }
-            return source.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
-        }
-
-        static void SearchResultsMenu(
-            int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
-            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count,
-            int[] discIds, string[] discNames, int discCount)
-        {
-            if (count == 0)
-            {
-                Console.WriteLine("Сховище порожнє. Нічого шукати.");
-                return;
-            }
-
-            Console.WriteLine("=== Пошук записів ===");
-            Console.WriteLine("1 - За текстовим запитом (у всіх текстових полях запису)");
-            Console.WriteLine("2 - За числовим діапазоном стартового номера");
-            Console.Write("Оберіть режим пошуку: ");
-            string mode = Normalize(Console.ReadLine());
-            Console.WriteLine();
-
-            if (mode == "1")
-            {
-                Console.WriteLine("Режим зіставлення:");
-                Console.WriteLine("1 - Будь-де в рядку (IndexOf без регістру)");
-                Console.WriteLine("2 - Тільки з початку значення (StartsWith без регістру)");
-                Console.Write("Ваш вибір: ");
-                string matchMode = Normalize(Console.ReadLine());
-
-                if (matchMode != "1" && matchMode != "2")
-                {
-                    Console.WriteLine("Помилка: невідомий режим зіставлення.");
-                    return;
-                }
-
-                bool startsWithOnly = matchMode == "2";
-
-                Console.Write("Введіть пошуковий запит: ");
-                string query = Normalize(Console.ReadLine());
-                if (query.Length == 0)
-                {
-                    Console.WriteLine("Помилка: пошуковий запит порожній. Нічого шукати.");
-                    return;
-                }
-
-                int foundCount = 0;
-                for (int i = 0; i < count; i++)
-                {
-                    string dName = GetDisciplineName(discIds, discNames, discCount, disciplineCodes[i]);
-                    string matchedFields = "";
-
-                    if (MatchesText(lastNames[i], query, startsWithOnly))
-                    {
-                        matchedFields += "Прізвище";
-                    }
-                    if (MatchesText(teams[i], query, startsWithOnly))
-                    {
-                        matchedFields += (matchedFields.Length > 0 ? ", " : "") + "Команда";
-                    }
-                    if (MatchesText(dName, query, startsWithOnly))
-                    {
-                        matchedFields += (matchedFields.Length > 0 ? ", " : "") + "Дисципліна";
-                    }
-                    if (MatchesText(resultsText[i], query, startsWithOnly))
-                    {
-                        matchedFields += (matchedFields.Length > 0 ? ", " : "") + "Результат";
-                    }
-                    if (MatchesText(places[i], query, startsWithOnly))
-                    {
-                        matchedFields += (matchedFields.Length > 0 ? ", " : "") + "Місце";
-                    }
-
-                    if (matchedFields.Length > 0)
-                    {
-                        if (foundCount == 0)
-                        {
-                            string modeDesc = startsWithOnly ? "з початку значення" : "будь-де в рядку";
-                            Console.WriteLine($"\nРезультати пошуку за запитом «{query}» ({modeDesc}):");
-                            Console.WriteLine(
-                                $"{"№",4} {"Старт",6} {"Прізвище",-15} {"Команда",-15} {"Дисципліна",-20} {"Результат",-12} {"Місце",-6} {"Дата",-11} {"Дискв.",6} | {"Збіг у полі"}");
-                            Console.WriteLine(new string('-', 125));
-                        }
-
-                        string dsqMark = disqualified[i] ? "так" : "ні";
-                        Console.WriteLine(
-                            $"{ids[i],4} {startNumbers[i],6} {Fit(lastNames[i], 15)} {Fit(teams[i], 15)} {Fit(dName, 20)} {Fit(resultsText[i], 12)} {Fit(places[i], 6)} {dates[i]:dd.MM.yyyy} {dsqMark,6} | {matchedFields}");
-                        foundCount++;
-                    }
-                }
-
-                if (foundCount == 0)
-                {
-                    Console.WriteLine($"За запитом «{query}» нічого не знайдено.");
-                }
-                else
-                {
-                    Console.WriteLine(new string('-', 125));
-                    Console.WriteLine($"Знайдено записів: {foundCount}.");
-                }
-            }
-            else if (mode == "2")
-            {
-                int from = ReadInt("Нижня межа стартового номера (1 - 9999): ", 1, 9999);
-                int to = ReadInt("Верхня межа стартового номера (1 - 9999): ", 1, 9999);
-                if (from > to)
-                {
-                    Console.WriteLine("Помилка: нижня межа не може бути більшою за верхню.");
-                    return;
-                }
-                int foundCount = 0;
-                for (int i = 0; i < count; i++)
-                {
-                    if (startNumbers[i] >= from && startNumbers[i] <= to)
-                    {
-                        if (foundCount == 0)
-                        {
-                            PrintTableHeader();
-                        }
-                        string dName = GetDisciplineName(discIds, discNames, discCount, disciplineCodes[i]);
-                        PrintTableRow(
-                            ids[i], startNumbers[i], lastNames[i], teams[i], dName,
-                            resultsText[i], places[i], dates[i], disqualified[i]);
-                        foundCount++;
-                    }
-                }
-                Console.WriteLine(foundCount == 0 ? "Нічого не знайдено." : $"Знайдено записів: {foundCount}.");
-            }
-            else
-            {
-                Console.WriteLine("Помилка: невідомий режим пошуку.");
-            }
-        }
-
-        static void EditParticipantResult(
-            string currentRole,
-            int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
-            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count,
-            int[] discIds, string[] discNames, bool[] discActive, int discCount)
-        {
-            if (!RequireAdmin(currentRole))
-            {
-                return;
-            }
-
-            if (count == 0)
-            {
-                Console.WriteLine("Сховище порожнє.");
-                return;
-            }
-
-            int id = ReadInt("Введіть номер запису для редагування: ", 1, int.MaxValue);
-            int index = FindIndexById(ids, count, id);
-            if (index == -1)
-            {
-                Console.WriteLine($"Запису №{id} не існує.");
-                return;
-            }
-
-            while (true)
-            {
-                Console.Write($"Прізвище [{lastNames[index]}]: ");
-                string newName = Normalize(Console.ReadLine());
-                if (newName.Length == 0)
-                {
-                    break;
-                }
-                if (newName.Length <= 50 && LooksLikePersonName(newName))
-                {
-                    lastNames[index] = newName;
-                    break;
-                }
-                Console.WriteLine("Помилка: некоректне прізвище (тільки літери, пробіли, дефіси й апострофи, мін. 2 літери).");
-            }
-
-            while (true)
-            {
-                Console.Write($"Команда [{teams[index]}]: ");
-                string newTeam = Normalize(Console.ReadLine());
-                if (newTeam.Length == 0)
-                {
-                    break;
-                }
-                if (newTeam.Length <= 50 && LooksLikeTitle(newTeam))
-                {
-                    teams[index] = newTeam;
-                    break;
-                }
-                Console.WriteLine("Помилка: некоректна назва команди (щонайменше 2 літери, без службових символів).");
-            }
-
-            string currentDiscName = GetDisciplineName(discIds, discNames, discCount, disciplineCodes[index]);
-            Console.Write($"Змінити дисципліну [{currentDiscName}]? (так/ні або Enter — лишити): ");
-            string changeDisc = Normalize(Console.ReadLine()).ToLower();
-            if (changeDisc == "так")
-            {
-                if (CountActiveDisciplines(discActive, discCount) > 0)
-                {
-                    disciplineCodes[index] = SelectActiveDisciplineCode(discIds, discNames, discActive, discCount);
-                }
-                else
-                {
-                    Console.WriteLine("Немає активних дисциплін у довіднику.");
-                }
-            }
-
-            Console.Write($"Результат [{resultsText[index]}]: ");
-            string newRes = Normalize(Console.ReadLine());
-            if (newRes.Length > 0 && newRes.Length <= 18 && !newRes.Contains(";"))
-            {
-                resultsText[index] = newRes;
-            }
-
-            Console.Write($"Місце [{places[index]}]: ");
-            string newPlace = Normalize(Console.ReadLine());
-            if (newPlace.Length > 0 && newPlace.Length <= 8 && !newPlace.Contains(";"))
-            {
-                places[index] = newPlace;
-            }
-
-            Console.WriteLine($"Запис №{ids[index]} оновлено.");
-        }
-
-        static void DeleteParticipantResult(
-            string currentRole,
-            int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
-            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, ref int count)
-        {
-            if (!RequireAdmin(currentRole))
-            {
-                return;
-            }
-
-            if (count == 0)
-            {
-                Console.WriteLine("Сховище порожнє.");
-                return;
-            }
-
-            int id = ReadInt("Введіть номер запису для видалення: ", 1, int.MaxValue);
-            int index = FindIndexById(ids, count, id);
-            if (index == -1)
-            {
-                Console.WriteLine($"Запису №{id} не існує.");
-                return;
-            }
-
-            Console.Write($"Видалити запис №{id} ({lastNames[index]})? (так/ні): ");
-            if (Normalize(Console.ReadLine()).ToLower() != "так")
-            {
-                Console.WriteLine("Скасовано.");
-                return;
-            }
-
-            for (int i = index; i < count - 1; i++)
-            {
-                ids[i] = ids[i + 1];
-                startNumbers[i] = startNumbers[i + 1];
-                lastNames[i] = lastNames[i + 1];
-                teams[i] = teams[i + 1];
-                disciplineCodes[i] = disciplineCodes[i + 1];
-                resultsText[i] = resultsText[i + 1];
-                places[i] = places[i + 1];
-                dates[i] = dates[i + 1];
-                disqualified[i] = disqualified[i + 1];
-            }
-
-            count--;
-            Console.WriteLine($"Запис №{id} видалено. Залишилося: {count}.");
-        }
-
-        static void CalculateSummaryInOnePass(
-            int[] ids, int[] startNumbers, string[] places, bool[] disqualified, int count,
-            out int totalCount, out int totalMedals, out int maxStart, out int maxId,
-            out int minStart, out int minId, out double avgStart)
-        {
-            totalCount = count;
-            totalMedals = 0;
-
-            if (count <= 0)
-            {
-                maxStart = 0;
-                maxId = 0;
-                minStart = 0;
-                minId = 0;
-                avgStart = 0;
-                return;
-            }
-
-            maxStart = startNumbers[0];
-            maxId = ids[0];
-            minStart = startNumbers[0];
-            minId = ids[0];
-            long sumStart = 0;
-
+            if (count == 0) { Console.WriteLine("Записів немає."); return; }
+            PrintTableHeader();
             for (int i = 0; i < count; i++)
-            {
-                sumStart += startNumbers[i];
-                if (startNumbers[i] > maxStart)
-                {
-                    maxStart = startNumbers[i];
-                    maxId = ids[i];
-                }
-                if (startNumbers[i] < minStart)
-                {
-                    minStart = startNumbers[i];
-                    minId = ids[i];
-                }
-                if (!disqualified[i])
-                {
-                    string p = places[i].Trim();
-                    if (p == "1" || p == "2" || p == "3")
-                    {
-                        totalMedals++;
-                    }
-                }
-            }
-
-            avgStart = (double)sumStart / count;
+                PrintTableRow(ids[i], st[i], ln[i], tm[i], GetDisciplineName(discIds, discNames, discCount, dc[i]), rs[i], pl[i], dt[i], dsq[i]);
+            Console.WriteLine($"Усього записів: {count}.");
         }
 
-        static void ShowSummary(int[] ids, int[] startNumbers, string[] places, bool[] disqualified, int count)
+        static void AddParticipantResult(string role, int[] ids, int[] st, string[] ln, string[] tm, int[] dc, string[] rs, string[] pl, DateTime[] dt, bool[] dsq, ref int count, ref int nextId, int cap, int[] discIds, string[] discNames, bool[] discActive, int discCount)
         {
-            if (count == 0)
-            {
-                Console.WriteLine("Сховище порожнє.");
-                return;
-            }
+            if (!RequireAdmin(role) || count == cap) return;
+            bool hasAct = false;
+            for (int i = 0; i < discCount; i++) if (discActive[i]) hasAct = true;
+            if (!hasAct) { Console.WriteLine("Немає активних дисциплін."); return; }
 
-            CalculateSummaryInOnePass(
-                ids, startNumbers, places, disqualified, count,
-                out int totalCount, out int totalMedals, out int maxStart, out int maxId,
-                out int minStart, out int minId, out double avgStart);
-
-            Console.WriteLine("=== Підсумки ===");
-            Console.WriteLine($"Записів: {totalCount}");
-            Console.WriteLine($"Медальний залік (дійсних місць 1–3): {totalMedals}");
-            Console.WriteLine($"Макс. стартовий номер: {maxStart} (№{maxId})");
-            Console.WriteLine($"Мін. стартовий номер: {minStart} (№{minId})");
-            Console.WriteLine($"Середній стартовий номер: {avgStart:F2}");
-        }
-
-        static void AddParticipantResult(
-            string currentRole,
-            int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
-            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified,
-            ref int count, ref int nextId, int capacity,
-            int[] discIds, string[] discNames, bool[] discActive, int discCount)
-        {
-            if (!RequireAdmin(currentRole))
-            {
-                return;
-            }
-
-            if (count == capacity)
-            {
-                Console.WriteLine("Сховище заповнене.");
-                return;
-            }
-
-            if (CountActiveDisciplines(discActive, discCount) == 0)
-            {
-                Console.WriteLine("Помилка: у довіднику немає жодної активної дисципліни. Спочатку додайте дисципліну (пункт 9).");
-                return;
-            }
-
-            Console.WriteLine("=== Додавання нового результату учасника ===");
-            int startNumber = ReadInt("Стартовий номер (1 - 9999): ", 1, 9999);
-            string lastName = ReadPersonName("Прізвище учасника: ", 50);
-            string team = ReadTitleText("Команда: ", 50);
-            int disciplineCode = SelectActiveDisciplineCode(discIds, discNames, discActive, discCount);
-            string resultValue = ReadNonEmptyText("Час або результат: ", 18);
-            string place = ReadNonEmptyText("Місце: ", 8);
-            DateTime date = ReadDate("Дата змагання (дд.мм.рррр): ");
-            bool isDisqualified = ReadYesNo("Чи дискваліфікований (так/ні): ");
-
-            ids[count] = nextId;
-            startNumbers[count] = startNumber;
-            lastNames[count] = lastName;
-            teams[count] = team;
-            disciplineCodes[count] = disciplineCode;
-            resultsText[count] = resultValue;
-            places[count] = place;
-            dates[count] = date;
-            disqualified[count] = isDisqualified;
-
+            ids[count] = nextId++;
+            st[count] = ReadInt("Стартовий номер (1–9999): ", 1, 9999);
+            ln[count] = ReadValidatedText("Прізвище: ", 2, 50, 1);
+            tm[count] = ReadValidatedText("Команда: ", 2, 50, 2);
+            dc[count] = SelectActiveDiscipline(discIds, discNames, discActive, discCount);
+            rs[count] = ReadValidatedText("Результат: ", 1, 18, 0);
+            pl[count] = ReadValidatedText("Місце: ", 1, 8, 0);
+            dt[count] = ReadDate("Дата (дд.мм.рррр): ");
+            dsq[count] = ReadYesNo("Дискваліфікований (так/ні): ");
             count++;
-            nextId++;
             Console.WriteLine($"Додано запис №{ids[count - 1]}.");
         }
 
-        static void SeedSampleResults(
-            int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
-            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified,
-            ref int count, ref int nextId, int capacity)
+        static void SearchResultsMenu(int[] ids, int[] st, string[] ln, string[] tm, int[] dc, string[] rs, string[] pl, DateTime[] dt, bool[] dsq, int count, int[] discIds, string[] discNames, int discCount)
         {
-            int[] sampleStarts = { 101, 108, 215, 224, 309, 317 };
-            string[] sampleNames =
+            if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
+            Console.Write("1 - Текст (будь-де) | 2 - Текст (з початку) | 3 - Діапазон старту: ");
+            string m = Normalize(Console.ReadLine());
+            int found = 0;
+            if (m == "1" || m == "2")
             {
-                "Коваленко",
-                "Пилип'юк",
-                "Петренко-Ковальський",
-                "Ткаченко",
-                "Шевченко",
-                "Кравчук"
-            };
-            string[] sampleTeams =
-            {
-                "Олімп",
-                "Спартак-Київ",
-                "Олімпійський резерв України",
-                "Динамо",
-                "Спартак-Київ",
-                "Динамо"
-            };
-            int[] sampleCodes = { 1, 1, 2, 2, 3, 5 };
-            string[] sampleResults = { "00:10.82", "00:11.05", "8.12 м", "7.94 м", "00:48.30", "00:42.15" };
-            string[] samplePlaces = { "1", "2", "1", "3", "2", "—" };
-            DateTime[] sampleDates =
-            {
-                new DateTime(2026, 5, 10),
-                new DateTime(2026, 6, 10),
-                new DateTime(2026, 5, 11),
-                new DateTime(2026, 7, 11),
-                new DateTime(2026, 6, 12),
-                new DateTime(2026, 7, 12)
-            };
-            bool[] sampleDsq = { false, false, false, false, false, true };
-
-            int added = 0;
-            for (int i = 0; i < sampleStarts.Length; i++)
-            {
-                if (count == capacity)
+                bool sw = m == "2";
+                string q = Normalize(Console.ReadLine() ?? "");
+                Console.Write("Запит: ");
+                if (q.Length == 0) q = Normalize(Console.ReadLine());
+                if (q.Length == 0) { Console.WriteLine("Порожній запит."); return; }
+                for (int i = 0; i < count; i++)
                 {
-                    break;
+                    string dn = GetDisciplineName(discIds, discNames, discCount, dc[i]);
+                    bool ok = sw
+                        ? ln[i].StartsWith(q, StringComparison.OrdinalIgnoreCase) || tm[i].StartsWith(q, StringComparison.OrdinalIgnoreCase) || dn.StartsWith(q, StringComparison.OrdinalIgnoreCase)
+                        : ln[i].IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || tm[i].IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || dn.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (ok)
+                    {
+                        if (found++ == 0) PrintTableHeader();
+                        PrintTableRow(ids[i], st[i], ln[i], tm[i], dn, rs[i], pl[i], dt[i], dsq[i]);
+                    }
                 }
-
-                ids[count] = nextId;
-                startNumbers[count] = sampleStarts[i];
-                lastNames[count] = sampleNames[i];
-                teams[count] = sampleTeams[i];
-                disciplineCodes[count] = sampleCodes[i];
-                resultsText[count] = sampleResults[i];
-                places[count] = samplePlaces[i];
-                dates[count] = sampleDates[i];
-                disqualified[count] = sampleDsq[i];
-
-                count++;
-                nextId++;
-                added++;
             }
-
-            Console.WriteLine($"Додано {added} тестових записів.");
+            else if (m == "3")
+            {
+                int a = ReadInt("Від: ", 1, 9999), b = ReadInt("До: ", a, 9999);
+                for (int i = 0; i < count; i++)
+                    if (st[i] >= a && st[i] <= b)
+                    {
+                        if (found++ == 0) PrintTableHeader();
+                        PrintTableRow(ids[i], st[i], ln[i], tm[i], GetDisciplineName(discIds, discNames, discCount, dc[i]), rs[i], pl[i], dt[i], dsq[i]);
+                    }
+            }
+            Console.WriteLine($"Знайдено: {found}.");
         }
 
-        static void PrintAllResults(
-            int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
-            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count,
-            int[] discIds, string[] discNames, int discCount)
+        static void EditParticipantResult(string role, int[] ids, int[] st, string[] ln, string[] tm, int[] dc, string[] rs, string[] pl, DateTime[] dt, bool[] dsq, int count, int[] discIds, string[] discNames, bool[] discActive, int discCount)
         {
-            if (count == 0)
+            if (!RequireAdmin(role) || count == 0) return;
+            int idx = FindIndexById(ids, count, ReadInt("Номер запису: ", 1, int.MaxValue));
+            if (idx == -1) { Console.WriteLine("Не знайдено."); return; }
+
+            Console.Write($"Прізвище [{ln[idx]}]: ");
+            string s = Normalize(Console.ReadLine());
+            if (s.Length >= 2 && s.Length <= 50 && IsValidContent(s, 1)) ln[idx] = s;
+
+            Console.Write($"Команда [{tm[idx]}]: ");
+            s = Normalize(Console.ReadLine());
+            if (s.Length >= 2 && s.Length <= 50 && IsValidContent(s, 2)) tm[idx] = s;
+
+            Console.Write($"Результат [{rs[idx]}]: ");
+            s = Normalize(Console.ReadLine());
+            if (s.Length > 0 && s.Length <= 18 && !s.Contains(";")) rs[idx] = s;
+
+            Console.Write($"Місце [{pl[idx]}]: ");
+            s = Normalize(Console.ReadLine());
+            if (s.Length > 0 && s.Length <= 8 && !s.Contains(";")) pl[idx] = s;
+            Console.WriteLine("Оновлено.");
+        }
+
+        static void DeleteParticipantResult(string role, int[] ids, int[] st, string[] ln, string[] tm, int[] dc, string[] rs, string[] pl, DateTime[] dt, bool[] dsq, ref int count)
+        {
+            if (!RequireAdmin(role) || count == 0) return;
+            int idx = FindIndexById(ids, count, ReadInt("Номер запису для видалення: ", 1, int.MaxValue));
+            if (idx == -1) { Console.WriteLine("Не знайдено."); return; }
+            for (int i = idx; i < count - 1; i++)
             {
-                Console.WriteLine("Записів поки немає.");
-                return;
+                ids[i] = ids[i + 1]; st[i] = st[i + 1]; ln[i] = ln[i + 1]; tm[i] = tm[i + 1];
+                dc[i] = dc[i + 1]; rs[i] = rs[i + 1]; pl[i] = pl[i + 1]; dt[i] = dt[i + 1]; dsq[i] = dsq[i + 1];
+            }
+            count--;
+            Console.WriteLine($"Видалено. Залишилося: {count}.");
+        }
+
+        static void RunPivotTable(int[] dc, string[] pl, bool[] dsq, DateTime[] dt, int count, int[] discIds, string[] discNames, int discCount)
+        {
+            if (discCount == 0 || count == 0) { Console.WriteLine("Недостатньо даних."); return; }
+            Console.Write("1 - Кількість записів | 2 - Сума медалей (1–3): ");
+            bool medals = Normalize(Console.ReadLine()) == "2";
+            int[,] grid = new int[discCount, 12];
+            for (int k = 0; k < count; k++)
+            {
+                int r = FindIndexById(discIds, discCount, dc[k]), c = dt[k].Month - 1;
+                if (r >= 0 && (!medals || (!dsq[k] && (pl[k] == "1" || pl[k] == "2" || pl[k] == "3")))) grid[r, c]++;
             }
 
-            PrintTableHeader();
+            string[] m = { "Січ", "Лют", "Бер", "Кві", "Тра", "Чер", "Лип", "Сер", "Вер", "Жов", "Лис", "Гру" };
+            int[] colSum = new int[12];
+            int totalR = 0, totalC = 0;
+            Console.Write($"{"Дисципліна",-20}");
+            for (int j = 0; j < 12; j++) Console.Write($"{m[j],5}");
+            Console.WriteLine($"{"Разом",7}");
+
+            for (int i = 0; i < discCount; i++)
+            {
+                int rowSum = 0;
+                Console.Write(Fit(discNames[i], 20));
+                for (int j = 0; j < 12; j++) { rowSum += grid[i, j]; colSum[j] += grid[i, j]; Console.Write($"{grid[i, j],5}"); }
+                totalR += rowSum;
+                Console.WriteLine($"{rowSum,7}");
+            }
+            Console.Write($"{"Разом по місяцях",-20}");
+            for (int j = 0; j < 12; j++) { totalC += colSum[j]; Console.Write($"{colSum[j],5}"); }
+            Console.WriteLine($"{totalR,7}\nПеревірка: сума рядків = {totalR}, сума стовпців = {totalC}.");
+        }
+
+        static void ShowSummary(int[] ids, int[] st, string[] pl, bool[] dsq, int count)
+        {
+            if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
+            int maxS = st[0], maxId = ids[0], minS = st[0], minId = ids[0], medals = 0;
+            long sum = 0;
             for (int i = 0; i < count; i++)
             {
-                string dName = GetDisciplineName(discIds, discNames, discCount, disciplineCodes[i]);
-                PrintTableRow(
-                    ids[i], startNumbers[i], lastNames[i], teams[i], dName,
-                    resultsText[i], places[i], dates[i], disqualified[i]);
+                sum += st[i];
+                if (st[i] > maxS) { maxS = st[i]; maxId = ids[i]; }
+                if (st[i] < minS) { minS = st[i]; minId = ids[i]; }
+                if (!dsq[i] && (pl[i] == "1" || pl[i] == "2" || pl[i] == "3")) medals++;
             }
-            Console.WriteLine(new string('-', 104));
-            Console.WriteLine($"Записів у сховищі: {count}.");
+            Console.WriteLine($"Записів: {count} | Медалей (1–3): {medals} | Макс. старт: {maxS} (№{maxId}) | Мін. старт: {minS} (№{minId}) | Середній: {(double)sum / count:F2}");
+        }
+
+        static void SeedSampleResults(int[] ids, int[] st, string[] ln, string[] tm, int[] dc, string[] rs, string[] pl, DateTime[] dt, bool[] dsq, ref int count, ref int nextId, int cap)
+        {
+            int[] sSt = { 101, 108, 215, 224, 309, 317 };
+            string[] sLn = { "Коваленко", "Пилип'юк", "Петренко-Ковальський", "Ткаченко", "Шевченко", "Кравчук" };
+            string[] sTm = { "Олімп", "Спартак-Київ", "Олімпійський резерв України", "Динамо", "Спартак-Київ", "Динамо" };
+            int[] sDc = { 1, 1, 2, 2, 3, 5 };
+            string[] sRs = { "00:10.82", "00:11.05", "8.12 м", "7.94 м", "00:48.30", "00:42.15" };
+            string[] sPl = { "1", "2", "1", "3", "2", "—" };
+            DateTime[] sDt = { new DateTime(2026, 5, 10), new DateTime(2026, 6, 10), new DateTime(2026, 5, 11), new DateTime(2026, 7, 11), new DateTime(2026, 6, 12), new DateTime(2026, 7, 12) };
+            bool[] sDsq = { false, false, false, false, false, true };
+
+            for (int i = 0; i < sSt.Length && count < cap; i++)
+            {
+                ids[count] = nextId++; st[count] = sSt[i]; ln[count] = sLn[i]; tm[count] = sTm[i];
+                dc[count] = sDc[i]; rs[count] = sRs[i]; pl[count] = sPl[i]; dt[count] = sDt[i]; dsq[count] = sDsq[i];
+                count++;
+            }
+            Console.WriteLine($"Усього записів: {count}.");
         }
 
         static void ShowAbout()
         {
-            Console.WriteLine("=== Довідка ===");
-            Console.WriteLine("Тема проєкту: 31. Спортивні змагання");
-            Console.WriteLine("Сутності: Користувач, Результат учасника, Дисципліна (довідник)");
-            Console.WriteLine("Головна сутність: Результат учасника (Полів: 8)");
+            Console.WriteLine("Тема 31. Спортивні змагання | Сутності: Користувач, Результат учасника (8 полів), Дисципліна.");
         }
     }
 }
