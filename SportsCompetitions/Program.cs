@@ -46,6 +46,52 @@ namespace SportsCompetitions
             Console.Clear();
         }
 
+        static double ReadDouble(string prompt, double min, double max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine();
+
+                if (!double.TryParse(input, out double value))
+                {
+                    Console.WriteLine("Помилка: введено не число. Спробуйте ще раз.");
+                    continue;
+                }
+
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}. Спробуйте ще раз.");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+
+        static int ReadInt(string prompt, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine();
+
+                if (!int.TryParse(input, out int value))
+                {
+                    Console.WriteLine("Помилка: введено не ціле число. Спробуйте ще раз.");
+                    continue;
+                }
+
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}. Спробуйте ще раз.");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+
         static void ShowAbout()
         {
             Console.WriteLine("=== Довідка ===");
@@ -71,7 +117,7 @@ namespace SportsCompetitions
 
         static void PrintTabulationTable(double from, double to, double step)
         {
-            Console.WriteLine($"{"Дистанція (км)",-18} {"Рейтингові очки",18}");
+            Console.WriteLine($"\n{"Дистанція (км)",-18} {"Рейтингові очки",18}");
             Console.WriteLine(new string('-', 37));
 
             for (double distance = from; distance <= to + 1e-9; distance += step)
@@ -86,9 +132,9 @@ namespace SportsCompetitions
             Console.WriteLine("=== Табулювання: нарахування рейтингових очок за дистанцію ===");
             Console.WriteLine("Формула: Очки = Дистанція * 12.5 + Sqrt(Дистанція) * 10\n");
 
-            double from = 1.0;
-            double to = 5.5;
-            double step = 0.5;
+            double from = ReadDouble("Введіть початкову дистанцію (0.5 - 50 км): ", 0.5, 50.0);
+            double to = ReadDouble($"Введіть кінцеву дистанцію ({from} - 100 км): ", from, 100.0);
+            double step = ReadDouble("Введіть крок дистанції (0.1 - 10 км): ", 0.1, 10.0);
 
             PrintTabulationTable(from, to, step);
         }
