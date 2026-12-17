@@ -44,7 +44,8 @@ namespace SportsCompetitions
                     case "1":
                         PrintAllResults(
                             ids, startNumbers, lastNames, teams, disciplineCodes,
-                            resultsText, places, dates, disqualified, count);
+                            resultsText, places, dates, disqualified, count,
+                            discIds, discNames, discCount);
                         Pause();
                         break;
 
@@ -52,21 +53,24 @@ namespace SportsCompetitions
                         AddParticipantResult(
                             ids, startNumbers, lastNames, teams, disciplineCodes,
                             resultsText, places, dates, disqualified,
-                            ref count, ref nextId, Capacity);
+                            ref count, ref nextId, Capacity,
+                            discIds, discNames, discActive, discCount);
                         Pause();
                         break;
 
                     case "3":
                         SearchResultsMenu(
                             ids, startNumbers, lastNames, teams, disciplineCodes,
-                            resultsText, places, dates, disqualified, count);
+                            resultsText, places, dates, disqualified, count,
+                            discIds, discNames, discCount);
                         Pause();
                         break;
 
                     case "4":
                         EditParticipantResult(
                             ids, startNumbers, lastNames, teams, disciplineCodes,
-                            resultsText, places, dates, disqualified, count);
+                            resultsText, places, dates, disqualified, count,
+                            discIds, discNames, discActive, discCount);
                         Pause();
                         break;
 
@@ -90,6 +94,12 @@ namespace SportsCompetitions
                         break;
 
                     case "8":
+                        if (discCount == 0)
+                        {
+                            SeedSampleDisciplines(
+                                discIds, discNames, discActive,
+                                ref discCount, ref nextDiscId, DiscCapacity);
+                        }
                         SeedSampleResults(
                             ids, startNumbers, lastNames, teams, disciplineCodes,
                             resultsText, places, dates, disqualified,
@@ -243,6 +253,63 @@ namespace SportsCompetitions
             return -1;
         }
 
+        static string GetDisciplineName(int[] discIds, string[] discNames, int discCount, int code)
+        {
+            for (int i = 0; i < discCount; i++)
+            {
+                if (discIds[i] == code)
+                {
+                    return discNames[i];
+                }
+            }
+            return "(невідома)";
+        }
+
+        static int CountActiveDisciplines(bool[] discActive, int discCount)
+        {
+            int active = 0;
+            for (int i = 0; i < discCount; i++)
+            {
+                if (discActive[i])
+                {
+                    active++;
+                }
+            }
+            return active;
+        }
+
+        static int SelectActiveDisciplineCode(int[] discIds, string[] discNames, bool[] discActive, int discCount)
+        {
+            Console.WriteLine("Доступні активні дисципліни:");
+            for (int i = 0; i < discCount; i++)
+            {
+                if (discActive[i])
+                {
+                    Console.WriteLine($"  {discIds[i]} - {discNames[i]}");
+                }
+            }
+
+            while (true)
+            {
+                int code = ReadInt("Оберіть код дисципліни зі списку вище: ", 1, int.MaxValue);
+                int idx = FindDisciplineIndex(discIds, discCount, code);
+
+                if (idx == -1)
+                {
+                    Console.WriteLine("Помилка: дисципліни з таким кодом не існує.");
+                    continue;
+                }
+
+                if (!discActive[idx])
+                {
+                    Console.WriteLine($"Помилка: дисципліна «{discNames[idx]}» вимкнена і недоступна для вибору.");
+                    continue;
+                }
+
+                return code;
+            }
+        }
+
         static void PrintAllDisciplines(int[] discIds, string[] discNames, bool[] discActive, int discCount)
         {
             if (discCount == 0)
@@ -263,12 +330,8 @@ namespace SportsCompetitions
         }
 
         static void AddDiscipline(
-            int[] discIds,
-            string[] discNames,
-            bool[] discActive,
-            ref int discCount,
-            ref int nextDiscId,
-            int discCapacity)
+            int[] discIds, string[] discNames, bool[] discActive,
+            ref int discCount, ref int nextDiscId, int discCapacity)
         {
             if (discCount == discCapacity)
             {
@@ -276,7 +339,7 @@ namespace SportsCompetitions
                 return;
             }
 
-            string name = ReadNonEmptyText("Введіть назву нової дисципліни: ", 22);
+            string name = ReadNonEmptyText("Введіть назву нової дисципліни: ", 20);
 
             for (int i = 0; i < discCount; i++)
             {
@@ -326,12 +389,8 @@ namespace SportsCompetitions
         }
 
         static void SeedSampleDisciplines(
-            int[] discIds,
-            string[] discNames,
-            bool[] discActive,
-            ref int discCount,
-            ref int nextDiscId,
-            int discCapacity)
+            int[] discIds, string[] discNames, bool[] discActive,
+            ref int discCount, ref int nextDiscId, int discCapacity)
         {
             string[] defaults = { "Біг 100 м", "Стрибки у довжину", "Біг 400 м", "Метання списа", "Естафета 4х100 м" };
             int added = 0;
@@ -368,12 +427,8 @@ namespace SportsCompetitions
         }
 
         static void ManageDisciplinesMenu(
-            int[] discIds,
-            string[] discNames,
-            bool[] discActive,
-            ref int discCount,
-            ref int nextDiscId,
-            int discCapacity)
+            int[] discIds, string[] discNames, bool[] discActive,
+            ref int discCount, ref int nextDiscId, int discCapacity)
         {
             Console.WriteLine("=== Керування довідником дисциплін ===");
             Console.WriteLine("1 - Показати всі дисципліни");
@@ -419,22 +474,23 @@ namespace SportsCompetitions
         static void PrintTableHeader()
         {
             Console.WriteLine(
-                $"{"№",4} {"Старт",6} {"Прізвище",-16} {"Команда",-16} {"Дисц.",6} {"Результат",-14} {"Місце",-7} {"Дата",-12} {"Дискв.",7}");
-            Console.WriteLine(new string('-', 95));
+                $"{"№",4} {"Старт",6} {"Прізвище",-15} {"Команда",-14} {"Дисципліна",-20} {"Результат",-12} {"Місце",-6} {"Дата",-11} {"Дискв.",6}");
+            Console.WriteLine(new string('-', 104));
         }
 
         static void PrintTableRow(
-            int id, int startNumber, string lastName, string team, int disciplineCode,
+            int id, int startNumber, string lastName, string team, string disciplineName,
             string resultText, string place, DateTime date, bool isDisqualified)
         {
             string dsqMark = isDisqualified ? "так" : "ні";
             Console.WriteLine(
-                $"{id,4} {startNumber,6} {lastName,-16} {team,-16} {disciplineCode,6} {resultText,-14} {place,-7} {date:dd.MM.yyyy} {dsqMark,7}");
+                $"{id,4} {startNumber,6} {lastName,-15} {team,-14} {disciplineName,-20} {resultText,-12} {place,-6} {date:dd.MM.yyyy} {dsqMark,6}");
         }
 
         static void SearchResultsMenu(
             int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
-            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count)
+            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count,
+            int[] discIds, string[] discNames, int discCount)
         {
             if (count == 0)
             {
@@ -461,8 +517,9 @@ namespace SportsCompetitions
                         {
                             PrintTableHeader();
                         }
+                        string dName = GetDisciplineName(discIds, discNames, discCount, disciplineCodes[i]);
                         PrintTableRow(
-                            ids[i], startNumbers[i], lastNames[i], teams[i], disciplineCodes[i],
+                            ids[i], startNumbers[i], lastNames[i], teams[i], dName,
                             resultsText[i], places[i], dates[i], disqualified[i]);
                         foundCount++;
                     }
@@ -487,8 +544,9 @@ namespace SportsCompetitions
                         {
                             PrintTableHeader();
                         }
+                        string dName = GetDisciplineName(discIds, discNames, discCount, disciplineCodes[i]);
                         PrintTableRow(
-                            ids[i], startNumbers[i], lastNames[i], teams[i], disciplineCodes[i],
+                            ids[i], startNumbers[i], lastNames[i], teams[i], dName,
                             resultsText[i], places[i], dates[i], disqualified[i]);
                         foundCount++;
                     }
@@ -503,7 +561,8 @@ namespace SportsCompetitions
 
         static void EditParticipantResult(
             int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
-            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count)
+            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count,
+            int[] discIds, string[] discNames, bool[] discActive, int discCount)
         {
             if (count == 0)
             {
@@ -531,6 +590,21 @@ namespace SportsCompetitions
             if (!string.IsNullOrWhiteSpace(newTeam) && newTeam.Trim().Length <= 25)
             {
                 teams[index] = newTeam.Trim();
+            }
+
+            string currentDiscName = GetDisciplineName(discIds, discNames, discCount, disciplineCodes[index]);
+            Console.Write($"Змінити дисципліну [{currentDiscName}]? (так/ні або Enter — лишити): ");
+            string changeDisc = Console.ReadLine();
+            if (!string.IsNullOrWhiteSpace(changeDisc) && changeDisc.Trim().ToLower() == "так")
+            {
+                if (CountActiveDisciplines(discActive, discCount) > 0)
+                {
+                    disciplineCodes[index] = SelectActiveDisciplineCode(discIds, discNames, discActive, discCount);
+                }
+                else
+                {
+                    Console.WriteLine("Немає активних дисциплін у довіднику.");
+                }
             }
 
             Console.Write($"Результат [{resultsText[index]}]: ");
@@ -666,7 +740,8 @@ namespace SportsCompetitions
         static void AddParticipantResult(
             int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
             string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified,
-            ref int count, ref int nextId, int capacity)
+            ref int count, ref int nextId, int capacity,
+            int[] discIds, string[] discNames, bool[] discActive, int discCount)
         {
             if (count == capacity)
             {
@@ -674,10 +749,17 @@ namespace SportsCompetitions
                 return;
             }
 
+            if (CountActiveDisciplines(discActive, discCount) == 0)
+            {
+                Console.WriteLine("Помилка: у довіднику немає жодної активної дисципліни. Спочатку додайте дисципліну (пункт 7).");
+                return;
+            }
+
+            Console.WriteLine("=== Додавання нового результату учасника ===");
             int startNumber = ReadInt("Стартовий номер (1 - 9999): ", 1, 9999);
             string lastName = ReadNonEmptyText("Прізвище учасника: ", 25);
             string team = ReadNonEmptyText("Команда: ", 25);
-            int disciplineCode = ReadInt("Код дисципліни (1 - 20): ", 1, 20);
+            int disciplineCode = SelectActiveDisciplineCode(discIds, discNames, discActive, discCount);
             string resultValue = ReadNonEmptyText("Час або результат: ", 18);
             string place = ReadNonEmptyText("Місце: ", 8);
             DateTime date = ReadDate("Дата змагання (дд.мм.рррр): ");
@@ -706,8 +788,8 @@ namespace SportsCompetitions
             int[] sampleStarts = { 101, 108, 215, 224, 309, 317 };
             string[] sampleNames = { "Коваленко", "Мельник", "Бондаренко", "Ткаченко", "Шевченко", "Кравчук" };
             string[] sampleTeams = { "Олімп", "Спартак", "Олімп", "Динамо", "Спартак", "Динамо" };
-            int[] sampleCodes = { 1, 1, 2, 2, 3, 3 };
-            string[] sampleResults = { "00:10.82", "00:11.05", "8.12 м", "7.94 м", "00:48.30", "00:51.12" };
+            int[] sampleCodes = { 1, 1, 2, 2, 3, 4 };
+            string[] sampleResults = { "00:10.82", "00:11.05", "8.12 м", "7.94 м", "00:48.30", "64.50 м" };
             string[] samplePlaces = { "1", "2", "1", "3", "2", "—" };
             DateTime[] sampleDates =
             {
@@ -748,7 +830,8 @@ namespace SportsCompetitions
 
         static void PrintAllResults(
             int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
-            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count)
+            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count,
+            int[] discIds, string[] discNames, int discCount)
         {
             if (count == 0)
             {
@@ -759,10 +842,12 @@ namespace SportsCompetitions
             PrintTableHeader();
             for (int i = 0; i < count; i++)
             {
+                string dName = GetDisciplineName(discIds, discNames, discCount, disciplineCodes[i]);
                 PrintTableRow(
-                    ids[i], startNumbers[i], lastNames[i], teams[i], disciplineCodes[i],
+                    ids[i], startNumbers[i], lastNames[i], teams[i], dName,
                     resultsText[i], places[i], dates[i], disqualified[i]);
             }
+            Console.WriteLine(new string('-', 104));
             Console.WriteLine($"Записів у сховищі: {count}.");
         }
 
