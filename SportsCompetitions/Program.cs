@@ -52,7 +52,10 @@ namespace SportsCompetitions
                         break;
 
                     case "3":
-                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        SeedSampleResults(
+                            ids, startNumbers, lastNames, teams, disciplineCodes,
+                            resultsText, places, dates, disqualified,
+                            ref count, ref nextId, Capacity);
                         Pause();
                         break;
 
@@ -259,6 +262,70 @@ namespace SportsCompetitions
             nextId++;
 
             Console.WriteLine($"\nДодано запис №{ids[count - 1]}. Усього записів у сховищі: {count}.");
+        }
+
+        static void SeedSampleResults(
+            int[] ids,
+            int[] startNumbers,
+            string[] lastNames,
+            string[] teams,
+            int[] disciplineCodes,
+            string[] resultsText,
+            string[] places,
+            DateTime[] dates,
+            bool[] disqualified,
+            ref int count,
+            ref int nextId,
+            int capacity)
+        {
+            int[] sampleStarts = { 101, 108, 215, 224, 309, 317 };
+            string[] sampleNames = { "Коваленко", "Мельник", "Бондаренко", "Ткаченко", "Шевченко", "Кравчук" };
+            string[] sampleTeams = { "Олімп", "Спартак", "Олімп", "Динамо", "Спартак", "Динамо" };
+            int[] sampleCodes = { 1, 1, 2, 2, 3, 3 };
+            string[] sampleResults = { "00:10.82", "00:11.05", "8.12 м", "7.94 м", "00:48.30", "00:51.12" };
+            string[] samplePlaces = { "1", "2", "1", "3", "2", "—" };
+            DateTime[] sampleDates =
+            {
+                new DateTime(2026, 5, 10),
+                new DateTime(2026, 5, 10),
+                new DateTime(2026, 5, 11),
+                new DateTime(2026, 5, 11),
+                new DateTime(2026, 5, 12),
+                new DateTime(2026, 5, 12)
+            };
+            bool[] sampleDsq = { false, false, false, false, false, true };
+
+            int added = 0;
+            for (int i = 0; i < sampleStarts.Length; i++)
+            {
+                if (count == capacity)
+                {
+                    break;
+                }
+
+                ids[count] = nextId;
+                startNumbers[count] = sampleStarts[i];
+                lastNames[count] = sampleNames[i];
+                teams[count] = sampleTeams[i];
+                disciplineCodes[count] = sampleCodes[i];
+                resultsText[count] = sampleResults[i];
+                places[count] = samplePlaces[i];
+                dates[count] = sampleDates[i];
+                disqualified[count] = sampleDsq[i];
+
+                count++;
+                nextId++;
+                added++;
+            }
+
+            if (added == 0)
+            {
+                Console.WriteLine("Сховище вже повністю заповнене.");
+            }
+            else
+            {
+                Console.WriteLine($"Додано {added} тестових записів. Усього записів у сховищі: {count}.");
+            }
         }
 
         static void PrintAllResults(
