@@ -14,44 +14,29 @@ namespace SportsCompetitions
 
             while (running)
             {
-                Console.WriteLine("=== Спортивні змагання ===");
-                Console.WriteLine("1 - Довідка про застосунок");
-                Console.WriteLine("2 - Табулювання функції (очки за дистанцію)");
-                Console.WriteLine("3 - Таблиця з двома входами (медальний залік команд)");
-                Console.WriteLine("0 - Вихід");
-                Console.Write("Ваш вибір: ");
-
+                ShowMenu();
                 string choice = Console.ReadLine();
                 Console.WriteLine();
 
                 switch (choice)
                 {
-                    case "1":
-                        ShowAbout();
-                        Pause();
-                        break;
-
-                    case "2":
-                        ShowTabulationTable();
-                        Pause();
-                        break;
-
-                    case "3":
-                        ShowTwoWayTable();
-                        Pause();
-                        break;
-
-                    case "0":
-                        running = false;
-                        Console.WriteLine("Роботу завершено. До побачення!");
-                        break;
-
-                    default:
-                        Console.WriteLine("Помилка: немає такого пункту меню. Спробуйте ще раз.");
-                        Pause();
-                        break;
+                    case "1": ShowAbout(); Pause(); break;
+                    case "2": ShowTabulationTable(); Pause(); break;
+                    case "3": ShowTwoWayTable(); Pause(); break;
+                    case "0": running = false; Console.WriteLine("Роботу завершено. До побачення!"); break;
+                    default: Console.WriteLine("Помилка: немає такого пункту меню. Спробуйте ще раз."); Pause(); break;
                 }
             }
+        }
+
+        static void ShowMenu()
+        {
+            Console.WriteLine("=== Спортивні змагання ===");
+            Console.WriteLine("1 - Довідка про застосунок");
+            Console.WriteLine("2 - Табулювання функції (очки за дистанцію)");
+            Console.WriteLine("3 - Таблиця з двома входами (медальний залік команд)");
+            Console.WriteLine("0 - Вихід");
+            Console.Write("Ваш вибір: ");
         }
 
         static void Pause()
