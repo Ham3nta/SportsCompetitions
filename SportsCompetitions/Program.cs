@@ -328,6 +328,29 @@ namespace SportsCompetitions
             }
         }
 
+        static int CalculateTotalMedals(string[] places, bool[] disqualified, int count)
+        {
+            if (count <= 0)
+            {
+                return 0;
+            }
+
+            int totalMedals = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (!disqualified[i])
+                {
+                    string p = places[i].Trim();
+                    if (p == "1" || p == "2" || p == "3")
+                    {
+                        totalMedals++;
+                    }
+                }
+            }
+
+            return totalMedals;
+        }
+
         static void PrintAllResults(
             int[] ids,
             int[] startNumbers,
@@ -358,8 +381,11 @@ namespace SportsCompetitions
                     $"{ids[i],4} {startNumbers[i],6} {lastNames[i],-16} {teams[i],-16} {disciplineCodes[i],6} {resultsText[i],-14} {places[i],-7} {dates[i]:dd.MM.yyyy} {dsqMark,7}");
             }
 
+            int totalMedals = CalculateTotalMedals(places, disqualified, count);
+
             Console.WriteLine(new string('-', 95));
             Console.WriteLine($"Записів у сховищі: {count}.");
+            Console.WriteLine($"Підсумкова величина (медальний залік — дійсних призових місць 1–3): {totalMedals}.");
         }
 
         static void ShowAbout()
