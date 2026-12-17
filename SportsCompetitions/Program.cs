@@ -37,7 +37,9 @@ namespace SportsCompetitions
                 switch (choice)
                 {
                     case "1":
-                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        PrintAllResults(
+                            ids, startNumbers, lastNames, teams, disciplineCodes,
+                            resultsText, places, dates, disqualified, count);
                         Pause();
                         break;
 
@@ -257,6 +259,40 @@ namespace SportsCompetitions
             nextId++;
 
             Console.WriteLine($"\nДодано запис №{ids[count - 1]}. Усього записів у сховищі: {count}.");
+        }
+
+        static void PrintAllResults(
+            int[] ids,
+            int[] startNumbers,
+            string[] lastNames,
+            string[] teams,
+            int[] disciplineCodes,
+            string[] resultsText,
+            string[] places,
+            DateTime[] dates,
+            bool[] disqualified,
+            int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає. Спочатку додайте запис або заповніть тестовими даними.");
+                return;
+            }
+
+            Console.WriteLine("=== Усі результати учасників змагань ===");
+            Console.WriteLine(
+                $"{"№",4} {"Старт",6} {"Прізвище",-16} {"Команда",-16} {"Дисц.",6} {"Результат",-14} {"Місце",-7} {"Дата",-12} {"Дискв.",7}");
+            Console.WriteLine(new string('-', 95));
+
+            for (int i = 0; i < count; i++)
+            {
+                string dsqMark = disqualified[i] ? "так" : "ні";
+                Console.WriteLine(
+                    $"{ids[i],4} {startNumbers[i],6} {lastNames[i],-16} {teams[i],-16} {disciplineCodes[i],6} {resultsText[i],-14} {places[i],-7} {dates[i]:dd.MM.yyyy} {dsqMark,7}");
+            }
+
+            Console.WriteLine(new string('-', 95));
+            Console.WriteLine($"Записів у сховищі: {count}.");
         }
 
         static void ShowAbout()
