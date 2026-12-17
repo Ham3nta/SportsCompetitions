@@ -156,12 +156,134 @@ namespace SportsCompetitions
             Console.Clear();
         }
 
+        static string Normalize(string input)
+        {
+            if (input == null)
+            {
+                return "";
+            }
+
+            string result = input.Trim();
+            while (result.Contains("  "))
+            {
+                result = result.Replace("  ", " ");
+            }
+
+            return result;
+        }
+
+        static bool LooksLikePersonName(string value)
+        {
+            if (value.Length < 2)
+            {
+                return false;
+            }
+
+            int letterCount = 0;
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                if (char.IsLetter(c))
+                {
+                    letterCount++;
+                }
+                else if (c != ' ' && c != '-' && c != '\'')
+                {
+                    return false;
+                }
+            }
+
+            return letterCount >= 2;
+        }
+
+        static bool LooksLikeTitle(string value)
+        {
+            if (value.Length < 2)
+            {
+                return false;
+            }
+
+            int letterCount = 0;
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                if (char.IsLetter(c))
+                {
+                    letterCount++;
+                }
+                else if (!char.IsDigit(c) && c != ' ' && c != '-' && c != '\'' && c != '«' && c != '»' && c != '"')
+                {
+                    return false;
+                }
+            }
+
+            return letterCount >= 2;
+        }
+
+        static string ReadPersonName(string prompt, int maxLength)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string value = Normalize(Console.ReadLine());
+
+                if (value.Length < 2)
+                {
+                    Console.WriteLine("Помилка: прізвище має містити щонайменше 2 символи.");
+                    continue;
+                }
+
+                if (value.Length > maxLength)
+                {
+                    Console.WriteLine($"Помилка: максимальна довжина — {maxLength} символів.");
+                    continue;
+                }
+
+                if (!LooksLikePersonName(value))
+                {
+                    Console.WriteLine("Помилка: прізвище може містити лише літери, пробіли, дефіси й апострофи (щонайменше 2 літери).");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+
+        static string ReadTitleText(string prompt, int maxLength)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string value = Normalize(Console.ReadLine());
+
+                if (value.Length < 2)
+                {
+                    Console.WriteLine("Помилка: назва має містити щонайменше 2 символи.");
+                    continue;
+                }
+
+                if (value.Length > maxLength)
+                {
+                    Console.WriteLine($"Помилка: максимальна довжина — {maxLength} символів.");
+                    continue;
+                }
+
+                if (!LooksLikeTitle(value))
+                {
+                    Console.WriteLine("Помилка: назва має містити щонайменше 2 літери та не містити службових символів.");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+
         static int ReadInt(string prompt, int min, int max)
         {
             while (true)
             {
                 Console.Write(prompt);
-                string input = Console.ReadLine();
+                string input = Normalize(Console.ReadLine());
 
                 if (!int.TryParse(input, out int value))
                 {
@@ -184,22 +306,21 @@ namespace SportsCompetitions
             while (true)
             {
                 Console.Write(prompt);
-                string input = Console.ReadLine();
+                string value = Normalize(Console.ReadLine());
 
-                if (string.IsNullOrWhiteSpace(input))
+                if (value.Length == 0)
                 {
                     Console.WriteLine("Помилка: рядок не може бути порожнім. Спробуйте ще раз.");
                     continue;
                 }
 
-                string trimmed = input.Trim();
-                if (trimmed.Length > maxLength)
+                if (value.Length > maxLength)
                 {
                     Console.WriteLine($"Помилка: максимальна довжина — {maxLength} символів. Спробуйте ще раз.");
                     continue;
                 }
 
-                return trimmed;
+                return value;
             }
         }
 
@@ -208,7 +329,7 @@ namespace SportsCompetitions
             while (true)
             {
                 Console.Write(prompt);
-                string input = Console.ReadLine();
+                string input = Normalize(Console.ReadLine());
 
                 if (DateTime.TryParseExact(input, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
                 {
@@ -224,19 +345,15 @@ namespace SportsCompetitions
             while (true)
             {
                 Console.Write(prompt);
-                string input = Console.ReadLine();
+                string normalized = Normalize(Console.ReadLine()).ToLower();
 
-                if (!string.IsNullOrWhiteSpace(input))
+                if (normalized == "так" || normalized == "т" || normalized == "yes" || normalized == "y")
                 {
-                    string normalized = input.Trim().ToLower();
-                    if (normalized == "так" || normalized == "т" || normalized == "yes" || normalized == "y")
-                    {
-                        return true;
-                    }
-                    if (normalized == "ні" || normalized == "н" || normalized == "no" || normalized == "n")
-                    {
-                        return false;
-                    }
+                    return true;
+                }
+                if (normalized == "ні" || normalized == "н" || normalized == "no" || normalized == "n")
+                {
+                    return false;
                 }
 
                 Console.WriteLine("Помилка: введіть «так» або «ні».");
@@ -313,14 +430,8 @@ namespace SportsCompetitions
         }
 
         static int[,] BuildPivotGrid(
-            int[] disciplineCodes,
-            string[] places,
-            bool[] disqualified,
-            DateTime[] dates,
-            int count,
-            int[] discIds,
-            int discCount,
-            bool sumMedalsMode)
+            int[] disciplineCodes, string[] places, bool[] disqualified, DateTime[] dates,
+            int count, int[] discIds, int discCount, bool sumMedalsMode)
         {
             int[,] grid = new int[discCount, 12];
 
@@ -335,15 +446,12 @@ namespace SportsCompetitions
                     {
                         grid[row, col]++;
                     }
-                    else
+                    else if (!disqualified[k])
                     {
-                        if (!disqualified[k])
+                        string p = places[k].Trim();
+                        if (p == "1" || p == "2" || p == "3")
                         {
-                            string p = places[k].Trim();
-                            if (p == "1" || p == "2" || p == "3")
-                            {
-                                grid[row, col]++;
-                            }
+                            grid[row, col]++;
                         }
                     }
                 }
@@ -403,14 +511,8 @@ namespace SportsCompetitions
         }
 
         static void RunPivotTable(
-            int[] disciplineCodes,
-            string[] places,
-            bool[] disqualified,
-            DateTime[] dates,
-            int count,
-            int[] discIds,
-            string[] discNames,
-            int discCount)
+            int[] disciplineCodes, string[] places, bool[] disqualified, DateTime[] dates,
+            int count, int[] discIds, string[] discNames, int discCount)
         {
             if (discCount == 0)
             {
@@ -428,7 +530,7 @@ namespace SportsCompetitions
             Console.WriteLine("1 - Кількість записів (учасників)");
             Console.WriteLine("2 - Сума медалей (дійсні призові місця 1–3)");
             Console.Write("Оберіть режим відображення: ");
-            string mode = Console.ReadLine();
+            string mode = Normalize(Console.ReadLine());
             Console.WriteLine();
 
             if (mode == "1")
@@ -476,7 +578,7 @@ namespace SportsCompetitions
                 return;
             }
 
-            string name = ReadNonEmptyText("Введіть назву нової дисципліни: ", 20);
+            string name = ReadTitleText("Введіть назву нової дисципліни: ", 60);
 
             for (int i = 0; i < discCount; i++)
             {
@@ -529,7 +631,14 @@ namespace SportsCompetitions
             int[] discIds, string[] discNames, bool[] discActive,
             ref int discCount, ref int nextDiscId, int discCapacity)
         {
-            string[] defaults = { "Біг 100 м", "Стрибки у довжину", "Біг 400 м", "Метання списа", "Естафета 4х100 м" };
+            string[] defaults =
+            {
+                "Біг 100 м",
+                "Стрибки у довжину",
+                "Біг 400 м",
+                "Метання списа",
+                "Естафета 4х100 м з перешкодами (фінал)"
+            };
             int added = 0;
 
             for (int i = 0; i < defaults.Length; i++)
@@ -573,7 +682,7 @@ namespace SportsCompetitions
             Console.WriteLine("3 - Вимкнути дисципліну (замість видалення)");
             Console.WriteLine("4 - Заповнити довідник 5 базовими дисциплінами");
             Console.Write("Ваш вибір: ");
-            string subChoice = Console.ReadLine();
+            string subChoice = Normalize(Console.ReadLine());
             Console.WriteLine();
 
             switch (subChoice)
@@ -639,12 +748,12 @@ namespace SportsCompetitions
             Console.WriteLine("1 - За частиною тексту (прізвище або команда)");
             Console.WriteLine("2 - За числовим діапазоном стартового номера");
             Console.Write("Оберіть режим пошуку: ");
-            string mode = Console.ReadLine();
+            string mode = Normalize(Console.ReadLine());
             Console.WriteLine();
 
             if (mode == "1")
             {
-                string query = ReadNonEmptyText("Введіть частину прізвища або команди: ", 25);
+                string query = ReadNonEmptyText("Введіть частину прізвища або команди: ", 40);
                 int foundCount = 0;
                 for (int i = 0; i < count; i++)
                 {
@@ -715,24 +824,42 @@ namespace SportsCompetitions
                 return;
             }
 
-            Console.Write($"Прізвище [{lastNames[index]}]: ");
-            string newName = Console.ReadLine();
-            if (!string.IsNullOrWhiteSpace(newName) && newName.Trim().Length <= 25)
+            while (true)
             {
-                lastNames[index] = newName.Trim();
+                Console.Write($"Прізвище [{lastNames[index]}]: ");
+                string newName = Normalize(Console.ReadLine());
+                if (newName.Length == 0)
+                {
+                    break;
+                }
+                if (newName.Length <= 50 && LooksLikePersonName(newName))
+                {
+                    lastNames[index] = newName;
+                    break;
+                }
+                Console.WriteLine("Помилка: некоректне прізвище (тільки літери, пробіли, дефіси й апострофи, мін. 2 літери).");
             }
 
-            Console.Write($"Команда [{teams[index]}]: ");
-            string newTeam = Console.ReadLine();
-            if (!string.IsNullOrWhiteSpace(newTeam) && newTeam.Trim().Length <= 25)
+            while (true)
             {
-                teams[index] = newTeam.Trim();
+                Console.Write($"Команда [{teams[index]}]: ");
+                string newTeam = Normalize(Console.ReadLine());
+                if (newTeam.Length == 0)
+                {
+                    break;
+                }
+                if (newTeam.Length <= 50 && LooksLikeTitle(newTeam))
+                {
+                    teams[index] = newTeam;
+                    break;
+                }
+                Console.WriteLine("Помилка: некоректна назва команди (щонайменше 2 літери, без службових символів).");
             }
 
             string currentDiscName = GetDisciplineName(discIds, discNames, discCount, disciplineCodes[index]);
             Console.Write($"Змінити дисципліну [{currentDiscName}]? (так/ні або Enter — лишити): ");
-            string changeDisc = Console.ReadLine();
-            if (!string.IsNullOrWhiteSpace(changeDisc) && changeDisc.Trim().ToLower() == "так")
+            string changeDisc = Normalize(Console.ReadLine()).ToLower();
+            if (changeDisc == "так")
             {
                 if (CountActiveDisciplines(discActive, discCount) > 0)
                 {
@@ -745,17 +872,17 @@ namespace SportsCompetitions
             }
 
             Console.Write($"Результат [{resultsText[index]}]: ");
-            string newRes = Console.ReadLine();
-            if (!string.IsNullOrWhiteSpace(newRes) && newRes.Trim().Length <= 18)
+            string newRes = Normalize(Console.ReadLine());
+            if (newRes.Length > 0 && newRes.Length <= 18)
             {
-                resultsText[index] = newRes.Trim();
+                resultsText[index] = newRes;
             }
 
             Console.Write($"Місце [{places[index]}]: ");
-            string newPlace = Console.ReadLine();
-            if (!string.IsNullOrWhiteSpace(newPlace) && newPlace.Trim().Length <= 8)
+            string newPlace = Normalize(Console.ReadLine());
+            if (newPlace.Length > 0 && newPlace.Length <= 8)
             {
-                places[index] = newPlace.Trim();
+                places[index] = newPlace;
             }
 
             Console.WriteLine($"Запис №{ids[index]} оновлено.");
@@ -780,7 +907,7 @@ namespace SportsCompetitions
             }
 
             Console.Write($"Видалити запис №{id} ({lastNames[index]})? (так/ні): ");
-            if (Console.ReadLine()?.Trim().ToLower() != "так")
+            if (Normalize(Console.ReadLine()).ToLower() != "так")
             {
                 Console.WriteLine("Скасовано.");
                 return;
@@ -894,8 +1021,8 @@ namespace SportsCompetitions
 
             Console.WriteLine("=== Додавання нового результату учасника ===");
             int startNumber = ReadInt("Стартовий номер (1 - 9999): ", 1, 9999);
-            string lastName = ReadNonEmptyText("Прізвище учасника: ", 25);
-            string team = ReadNonEmptyText("Команда: ", 25);
+            string lastName = ReadPersonName("Прізвище учасника: ", 50);
+            string team = ReadTitleText("Команда: ", 50);
             int disciplineCode = SelectActiveDisciplineCode(discIds, discNames, discActive, discCount);
             string resultValue = ReadNonEmptyText("Час або результат: ", 18);
             string place = ReadNonEmptyText("Місце: ", 8);
@@ -923,10 +1050,26 @@ namespace SportsCompetitions
             ref int count, ref int nextId, int capacity)
         {
             int[] sampleStarts = { 101, 108, 215, 224, 309, 317 };
-            string[] sampleNames = { "Коваленко", "Мельник", "Бондаренко", "Ткаченко", "Шевченко", "Кравчук" };
-            string[] sampleTeams = { "Олімп", "Спартак", "Олімп", "Динамо", "Спартак", "Динамо" };
-            int[] sampleCodes = { 1, 1, 2, 2, 3, 4 };
-            string[] sampleResults = { "00:10.82", "00:11.05", "8.12 м", "7.94 м", "00:48.30", "64.50 м" };
+            string[] sampleNames =
+            {
+                "Коваленко",
+                "Пилип'юк",
+                "Петренко-Ковальський",
+                "Ткаченко",
+                "Шевченко",
+                "Кравчук"
+            };
+            string[] sampleTeams =
+            {
+                "Олімп",
+                "Спартак-Київ",
+                "Олімпійський резерв України",
+                "Динамо",
+                "Спартак-Київ",
+                "Динамо"
+            };
+            int[] sampleCodes = { 1, 1, 2, 2, 3, 5 };
+            string[] sampleResults = { "00:10.82", "00:11.05", "8.12 м", "7.94 м", "00:48.30", "00:42.15" };
             string[] samplePlaces = { "1", "2", "1", "3", "2", "—" };
             DateTime[] sampleDates =
             {
