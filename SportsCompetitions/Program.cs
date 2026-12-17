@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Globalization;
+using System.IO;
 using System.Text;
 
 namespace SportsCompetitions
@@ -43,6 +44,11 @@ namespace SportsCompetitions
             bool[] discActive = new bool[DiscCapacity];
             int discCount = 0;
             int nextDiscId = 1;
+
+            Console.WriteLine("=== Ініціалізація файлового сховища ===");
+            Console.WriteLine($"Файл дисциплін:   {PathTo("disciplines.txt")}");
+            Console.WriteLine($"Файл результатів: {PathTo("records.txt")}");
+            Console.WriteLine($"Файл користувачів:{PathTo("users.txt")}\n");
 
             bool running = true;
 
@@ -149,6 +155,23 @@ namespace SportsCompetitions
                         break;
 
                     case "7":
+                        if (!RequireAdmin(currentRole))
+                        {
+                            Pause();
+                            break;
+                        }
+                        SaveRecords(
+                            ids, startNumbers, lastNames, teams, disciplineCodes,
+                            resultsText, places, dates, disqualified, count);
+                        Pause();
+                        break;
+
+                    case "8":
+                        Console.WriteLine("Поки не зроблено (завантаження з файлу буде в наступному кроці).");
+                        Pause();
+                        break;
+
+                    case "9":
                         ManageDisciplinesMenu(
                             currentRole,
                             discIds, discNames, discActive,
@@ -156,7 +179,7 @@ namespace SportsCompetitions
                         Pause();
                         break;
 
-                    case "8":
+                    case "10":
                         if (!RequireAdmin(currentRole))
                         {
                             Pause();
@@ -175,27 +198,27 @@ namespace SportsCompetitions
                         Pause();
                         break;
 
-                    case "9":
+                    case "11":
                         ShowSummary(ids, startNumbers, places, disqualified, count);
                         Pause();
                         break;
 
-                    case "10":
+                    case "12":
                         ShowAbout();
                         Pause();
                         break;
 
-                    case "11":
+                    case "13":
                         RunSymbolCodeExperiment();
                         Pause();
                         break;
 
-                    case "12":
+                    case "14":
                         ChangePassword(hashes, currentUserIdx);
                         Pause();
                         break;
 
-                    case "13":
+                    case "15":
                         Console.WriteLine($"Ви вийшли з облікового запису {logins[currentUserIdx]}.");
                         currentUserIdx = -1;
                         Pause();
@@ -211,6 +234,53 @@ namespace SportsCompetitions
                         Pause();
                         break;
                 }
+            }
+        }
+
+        static string PathTo(string name)
+        {
+            return Path.Combine(AppContext.BaseDirectory, name);
+        }
+
+        static string RecordToLine(
+            int id, int startNumber, string lastName, string team, int disciplineCode,
+            string resultText, string place, DateTime date, bool isDisqualified)
+        {
+            return id.ToString(CultureInfo.InvariantCulture) + ";"
+                + startNumber.ToString(CultureInfo.InvariantCulture) + ";"
+                + lastName + ";"
+                + team + ";"
+                + disciplineCode.ToString(CultureInfo.InvariantCulture) + ";"
+                + resultText + ";"
+                + place + ";"
+                + date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) + ";"
+                + (isDisqualified ? "1" : "0");
+        }
+
+        static bool SaveRecords(
+            int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
+            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count)
+        {
+            string path = PathTo("records.txt");
+            string[] lines = new string[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                lines[i] = RecordToLine(
+                    ids[i], startNumbers[i], lastNames[i], teams[i], disciplineCodes[i],
+                    resultsText[i], places[i], dates[i], disqualified[i]);
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено записів результатів: {count}.");
+                return true;
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося зберегти записи: {e.Message}");
+                return false;
             }
         }
 
@@ -257,14 +327,16 @@ namespace SportsCompetitions
             Console.WriteLine("6  - Зведена таблиця (дисципліни x місяці)");
             if (IsAdmin(currentRole))
             {
-                Console.WriteLine("7  - Довідник дисциплін (додати / переглянути / вимкнути)");
-                Console.WriteLine("8  - Заповнити сховище тестовими даними");
+                Console.WriteLine("7  - Зберегти дані у файл");
+                Console.WriteLine("8  - Завантажити дані з файлу");
+                Console.WriteLine("9  - Довідник дисциплін (додати / переглянути / вимкнути)");
+                Console.WriteLine("10 - Заповнити сховище тестовими даними");
             }
-            Console.WriteLine("9  - Підсумки (статистика за один прохід)");
-            Console.WriteLine("10 - Довідка про застосунок");
-            Console.WriteLine("11 - Дослід із кодами символів (ASCII, Unicode, UTF-8)");
-            Console.WriteLine("12 - Змінити пароль");
-            Console.WriteLine("13 - Вийти з облікового запису");
+            Console.WriteLine("11 - Підсумки (статистика за один прохід)");
+            Console.WriteLine("12 - Довідка про застосунок");
+            Console.WriteLine("13 - Дослід із кодами символів (ASCII, Unicode, UTF-8)");
+            Console.WriteLine("14 - Змінити пароль");
+            Console.WriteLine("15 - Вийти з облікового запису");
             Console.WriteLine("0  - Вихід із програми");
             Console.Write("Ваш вибір: ");
         }
@@ -654,6 +726,12 @@ namespace SportsCompetitions
                 if (value.Length > maxLength)
                 {
                     Console.WriteLine($"Помилка: максимальна довжина — {maxLength} символів. Спробуйте ще раз.");
+                    continue;
+                }
+
+                if (value.Contains(";"))
+                {
+                    Console.WriteLine("Помилка: символ «;» заборонений у текстових полях.");
                     continue;
                 }
 
@@ -1289,14 +1367,14 @@ namespace SportsCompetitions
 
             Console.Write($"Результат [{resultsText[index]}]: ");
             string newRes = Normalize(Console.ReadLine());
-            if (newRes.Length > 0 && newRes.Length <= 18)
+            if (newRes.Length > 0 && newRes.Length <= 18 && !newRes.Contains(";"))
             {
                 resultsText[index] = newRes;
             }
 
             Console.Write($"Місце [{places[index]}]: ");
             string newPlace = Normalize(Console.ReadLine());
-            if (newPlace.Length > 0 && newPlace.Length <= 8)
+            if (newPlace.Length > 0 && newPlace.Length <= 8 && !newPlace.Contains(";"))
             {
                 places[index] = newPlace;
             }
@@ -1443,7 +1521,7 @@ namespace SportsCompetitions
 
             if (CountActiveDisciplines(discActive, discCount) == 0)
             {
-                Console.WriteLine("Помилка: у довіднику немає жодної активної дисципліни. Спочатку додайте дисципліну (пункт 7).");
+                Console.WriteLine("Помилка: у довіднику немає жодної активної дисципліни. Спочатку додайте дисципліну (пункт 9).");
                 return;
             }
 
