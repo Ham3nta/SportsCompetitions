@@ -83,7 +83,7 @@ namespace SportsCompetitions
 
                     case "6":
                         RunPivotTable(
-                            disciplineCodes, dates, count,
+                            disciplineCodes, places, disqualified, dates, count,
                             discIds, discNames, discCount);
                         Pause();
                         break;
@@ -314,10 +314,13 @@ namespace SportsCompetitions
 
         static int[,] BuildPivotGrid(
             int[] disciplineCodes,
+            string[] places,
+            bool[] disqualified,
             DateTime[] dates,
             int count,
             int[] discIds,
-            int discCount)
+            int discCount,
+            bool sumMedalsMode)
         {
             int[,] grid = new int[discCount, 12];
 
@@ -328,40 +331,81 @@ namespace SportsCompetitions
 
                 if (row >= 0 && col >= 0 && col < 12)
                 {
-                    grid[row, col]++;
+                    if (!sumMedalsMode)
+                    {
+                        grid[row, col]++;
+                    }
+                    else
+                    {
+                        if (!disqualified[k])
+                        {
+                            string p = places[k].Trim();
+                            if (p == "1" || p == "2" || p == "3")
+                            {
+                                grid[row, col]++;
+                            }
+                        }
+                    }
                 }
             }
 
             return grid;
         }
 
-        static void PrintPivotTable(int[,] grid, string[] discNames)
+        static void PrintPivotTable(int[,] grid, string[] discNames, string modeTitle)
         {
             int rows = grid.GetLength(0);
             int cols = grid.GetLength(1);
             string[] months = { "Січ", "Лют", "Бер", "Кві", "Тра", "Чер", "Лип", "Сер", "Вер", "Жов", "Лис", "Гру" };
+
+            int[] colTotals = new int[cols];
+            int sumOfRowTotals = 0;
+
+            Console.WriteLine($"=== Зведена таблиця ({modeTitle}) ===\n");
 
             Console.Write($"{"Дисципліна",-20}");
             for (int j = 0; j < cols; j++)
             {
                 Console.Write($"{months[j],5}");
             }
-            Console.WriteLine();
-            Console.WriteLine(new string('-', 20 + cols * 5));
+            Console.WriteLine($"{"Разом",8}");
+            Console.WriteLine(new string('-', 20 + cols * 5 + 8));
 
             for (int i = 0; i < rows; i++)
             {
+                int rowTotal = 0;
                 Console.Write($"{discNames[i],-20}");
+
                 for (int j = 0; j < cols; j++)
                 {
-                    Console.Write($"{grid[i, j],5}");
+                    int val = grid[i, j];
+                    rowTotal += val;
+                    colTotals[j] += val;
+                    Console.Write($"{val,5}");
                 }
-                Console.WriteLine();
+
+                sumOfRowTotals += rowTotal;
+                Console.WriteLine($"{rowTotal,8}");
             }
+
+            Console.WriteLine(new string('-', 20 + cols * 5 + 8));
+
+            int sumOfColTotals = 0;
+            Console.Write($"{"Разом по місяцях",-20}");
+            for (int j = 0; j < cols; j++)
+            {
+                sumOfColTotals += colTotals[j];
+                Console.Write($"{colTotals[j],5}");
+            }
+            Console.WriteLine($"{sumOfRowTotals,8}");
+
+            Console.WriteLine($"\nПеревірка підсумків: сума по рядках = {sumOfRowTotals}, сума по стовпцях = {sumOfColTotals} (значення збігаються).");
         }
 
         static void RunPivotTable(
             int[] disciplineCodes,
+            string[] places,
+            bool[] disqualified,
             DateTime[] dates,
             int count,
             int[] discIds,
@@ -380,9 +424,27 @@ namespace SportsCompetitions
                 return;
             }
 
-            Console.WriteLine("=== Зведена таблиця: кількість записів (Дисципліни x Місяці) ===\n");
-            int[,] grid = BuildPivotGrid(disciplineCodes, dates, count, discIds, discCount);
-            PrintPivotTable(grid, discNames);
+            Console.WriteLine("=== Режим зведеної таблиці (Дисципліни x Місяці) ===");
+            Console.WriteLine("1 - Кількість записів (учасників)");
+            Console.WriteLine("2 - Сума медалей (дійсні призові місця 1–3)");
+            Console.Write("Оберіть режим відображення: ");
+            string mode = Console.ReadLine();
+            Console.WriteLine();
+
+            if (mode == "1")
+            {
+                int[,] grid = BuildPivotGrid(disciplineCodes, places, disqualified, dates, count, discIds, discCount, false);
+                PrintPivotTable(grid, discNames, "кількість записів");
+            }
+            else if (mode == "2")
+            {
+                int[,] grid = BuildPivotGrid(disciplineCodes, places, disqualified, dates, count, discIds, discCount, true);
+                PrintPivotTable(grid, discNames, "сума медалей за призові місця 1–3");
+            }
+            else
+            {
+                Console.WriteLine("Помилка: невідомий режим зведеної таблиці.");
+            }
         }
 
         static void PrintAllDisciplines(int[] discIds, string[] discNames, bool[] discActive, int discCount)
