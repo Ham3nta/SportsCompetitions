@@ -279,6 +279,15 @@ namespace SportsCompetitions
             string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified,
             ref int count, ref int nextId, int capacity)
         {
+            Console.WriteLine("Режим імпорту:");
+            Console.Write("1 - Додати прочитане до наявних записів | 2 - Замінити ними все сховище: ");
+            string importMode = Normalize(Console.ReadLine());
+            if (importMode != "1" && importMode != "2")
+            {
+                Console.WriteLine("Помилка: невідомий режим імпорту.");
+                return false;
+            }
+
             string path = PathTo("records.csv");
             string[] lines;
 
@@ -308,6 +317,14 @@ namespace SportsCompetitions
                 return false;
             }
 
+            bool replaced = false;
+            if (importMode == "2")
+            {
+                replaced = count > 0;
+                count = 0;
+                nextId = 1;
+            }
+
             int startRow = 0;
             bool headerSkipped = false;
             for (int i = 0; i < lines.Length; i++)
@@ -326,7 +343,7 @@ namespace SportsCompetitions
                 break;
             }
 
-            int totalRead = 0, accepted = 0, rejected = 0;
+            int totalRead = 0, accepted = 0, rejected = 0, overflowSkipped = 0;
             string[] rejectReasons = new string[200];
 
             for (int i = startRow; i < lines.Length; i++)
@@ -337,9 +354,7 @@ namespace SportsCompetitions
 
                 if (count == capacity)
                 {
-                    if (rejected < rejectReasons.Length)
-                        rejectReasons[rejected] = $"рядок {lineNum}: сховище переповнене (максимум {capacity} записів)";
-                    rejected++;
+                    overflowSkipped++;
                     continue;
                 }
 
@@ -414,15 +429,17 @@ namespace SportsCompetitions
                 accepted++;
             }
 
-            Console.WriteLine("=== Звіт про імпорт CSV ===");
+            Console.WriteLine("\n=== Звіт про імпорт CSV ===");
             if (headerSkipped) Console.WriteLine("Заголовок файлу розпізнано та пропущено.");
             Console.WriteLine($"Прочитано рядків даних: {totalRead}");
             Console.WriteLine($"Прийнято: {accepted}");
-            Console.WriteLine($"Відкинуто: {rejected}");
+            Console.WriteLine($"Відкинуто через помилки: {rejected}");
             for (int i = 0; i < rejected && i < rejectReasons.Length; i++)
                 Console.WriteLine($"  {rejectReasons[i]}");
+            if (overflowSkipped > 0)
+                Console.WriteLine($"Поза межами сховища (переповнення масиву на {capacity} елементів): {overflowSkipped}");
 
-            return accepted > 0;
+            return accepted > 0 || replaced;
         }
 
         static void CsvMenu(
@@ -518,7 +535,7 @@ namespace SportsCompetitions
                 char c = value[i];
                 if (char.IsLetter(c)) letters++;
                 else if (mode == 1 && c != ' ' && c != '-' && c != '\'') return false;
-                else if (mode == 2 && !char.IsDigit(c) && c != ' ' && c != '-' && c != '\'' && c != '«' && c != '»' && c != '"') return false;
+                else if (mode == 2 && !char.IsDigit(c) && c != ' ' && c != '-' && c != '\'' && c != '«' && c != '»' && c != '"' && c != ';') return false;
             }
             return letters >= 2;
         }
@@ -529,9 +546,10 @@ namespace SportsCompetitions
             {
                 Console.Write(prompt);
                 string val = Normalize(Console.ReadLine());
-                if (val.Length < minLen || val.Length > maxLen || val.Contains(";") || !IsValidContent(val, mode))
+                bool badSep = mode != 2 && val.Contains(";");
+                if (val.Length < minLen || val.Length > maxLen || badSep || !IsValidContent(val, mode))
                 {
-                    Console.WriteLine($"Помилка введення (довжина {minLen}–{maxLen}, без «;» та зайвих символів).");
+                    Console.WriteLine($"Помилка введення (довжина {minLen}–{maxLen}, перевірте допустимі символи).");
                     continue;
                 }
                 return val;
@@ -584,7 +602,7 @@ namespace SportsCompetitions
         {
             string[] lines = new string[discCount];
             for (int i = 0; i < discCount; i++)
-                lines[i] = $"{discIds[i]};{discNames[i]};{(discActive[i] ? "1" : "0")}";
+                lines[i] = $"{discIds[i]}|{discNames[i]}|{(discActive[i] ? "1" : "0")}";
             try
             {
                 File.WriteAllLines(PathTo("disciplines.txt"), lines, Encoding.UTF8);
@@ -608,7 +626,7 @@ namespace SportsCompetitions
             {
                 if (lines[i].Trim().Length == 0) continue;
                 if (discCount == cap) break;
-                string[] p = lines[i].Split(';');
+                string[] p = lines[i].Split('|');
                 if (p.Length != 3 || !int.TryParse(p[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || id <= 0 || !TryParseFlag(p[2], out bool act))
                 { skipped++; continue; }
                 string name = Normalize(p[1]);
@@ -900,7 +918,7 @@ namespace SportsCompetitions
 
         static void SeedSampleDisciplines(int[] discIds, string[] discNames, bool[] discActive, ref int discCount, ref int nextDiscId, int cap)
         {
-            string[] defs = { "Біг 100 м", "Стрибки у довжину", "Біг 400 м", "Метання списа", "Естафета 4х100 м з перешкодами (фінал)" };
+            string[] defs = { "Біг 100 м; фінал", "Стрибки у довжину", "Біг 400 м", "Метання списа", "Естафета 4х100 м з перешкодами" };
             for (int i = 0; i < defs.Length && discCount < cap; i++)
             {
                 bool ex = false;
