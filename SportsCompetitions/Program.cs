@@ -185,6 +185,44 @@ namespace SportsCompetitions
             return "\"" + value.Replace("\"", "\"\"") + "\"";
         }
 
+        static string[] SplitCsvLine(string line)
+        {
+            string[] temp = new string[16];
+            int fieldCount = 0;
+            StringBuilder sb = new StringBuilder();
+            bool inQuotes = false;
+            char sep = CsvSeparator[0];
+
+            for (int i = 0; i < line.Length; i++)
+            {
+                char c = line[i];
+                if (inQuotes)
+                {
+                    if (c == '"')
+                    {
+                        if (i + 1 < line.Length && line[i + 1] == '"') { sb.Append('"'); i++; }
+                        else inQuotes = false;
+                    }
+                    else sb.Append(c);
+                }
+                else
+                {
+                    if (c == '"') inQuotes = true;
+                    else if (c == sep)
+                    {
+                        if (fieldCount < temp.Length) temp[fieldCount++] = sb.ToString();
+                        sb.Clear();
+                    }
+                    else sb.Append(c);
+                }
+            }
+            if (fieldCount < temp.Length) temp[fieldCount++] = sb.ToString();
+
+            string[] result = new string[fieldCount];
+            for (int i = 0; i < fieldCount; i++) result[i] = temp[i];
+            return result;
+        }
+
         static void ExportCsv(
             int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
             string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count,
@@ -236,6 +274,86 @@ namespace SportsCompetitions
             }
         }
 
+        static bool ImportCsv(
+            int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
+            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified,
+            ref int count, ref int nextId, int capacity)
+        {
+            string path = PathTo("records.csv");
+            string[] lines;
+
+            try
+            {
+                lines = File.ReadAllLines(path, Encoding.UTF8);
+            }
+            catch (FileNotFoundException)
+            {
+                Console.WriteLine("Помилка: файл records.csv не знайдено.");
+                return false;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                Console.WriteLine("Помилка: теку з файлом не знайдено.");
+                return false;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Console.WriteLine("Помилка: немає прав на читання файлу records.csv.");
+                return false;
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося прочитати файл: {e.Message}");
+                return false;
+            }
+
+            int startRow = 0;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;
+                string[] firstParts = SplitCsvLine(lines[i]);
+                if (firstParts.Length > 0 && !int.TryParse(firstParts[0].Trim(), out _))
+                    startRow = i + 1;
+                else
+                    startRow = i;
+                break;
+            }
+
+            int accepted = 0;
+            for (int i = startRow; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;
+                if (count == capacity) break;
+
+                string[] p = SplitCsvLine(lines[i]);
+                if (p.Length != 10) continue;
+
+                if (!int.TryParse(p[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || id <= 0) continue;
+                if (!int.TryParse(p[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int st) || st < 1 || st > 9999) continue;
+                if (!int.TryParse(p[4].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int dc) || dc < 1) continue;
+                if (!DateTime.TryParseExact(p[8].Trim(), "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dt)) continue;
+                if (!TryParseFlag(p[9], out bool dsq)) continue;
+
+                string ln = Normalize(p[2]), tm = Normalize(p[3]), rs = Normalize(p[6]), pl = Normalize(p[7]);
+                if (ln.Length == 0 || tm.Length == 0 || rs.Length == 0 || pl.Length == 0) continue;
+
+                ids[count] = nextId++;
+                startNumbers[count] = st;
+                lastNames[count] = ln;
+                teams[count] = tm;
+                disciplineCodes[count] = dc;
+                resultsText[count] = rs;
+                places[count] = pl;
+                dates[count] = dt;
+                disqualified[count] = dsq;
+                count++;
+                accepted++;
+            }
+
+            Console.WriteLine($"Імпортовано записів: {accepted}.");
+            return accepted > 0;
+        }
+
         static void CsvMenu(
             string role,
             int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
@@ -252,7 +370,10 @@ namespace SportsCompetitions
             if (sub == "1")
                 ExportCsv(ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count, discIds, discNames, discCount);
             else if (sub == "2")
-                Console.WriteLine("Імпорт CSV буде додано у наступному кроці.");
+            {
+                if (ImportCsv(ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, ref count, ref nextId, capacity))
+                    hasUnsavedChanges = true;
+            }
             else
                 Console.WriteLine("Помилка: невідомий режим CSV.");
         }
