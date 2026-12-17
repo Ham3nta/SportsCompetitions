@@ -73,7 +73,7 @@ namespace SportsCompetitions
                         break;
 
                     case "6":
-                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        ShowSummary(ids, startNumbers, places, disqualified, count);
                         Pause();
                         break;
 
@@ -636,6 +636,100 @@ namespace SportsCompetitions
 
             count--;
             Console.WriteLine($"Запис №{id} видалено. Залишилося записів у сховищі: {count}.");
+        }
+
+        static void CalculateSummaryInOnePass(
+            int[] ids,
+            int[] startNumbers,
+            string[] places,
+            bool[] disqualified,
+            int count,
+            out int totalCount,
+            out int totalMedals,
+            out int maxStart,
+            out int maxId,
+            out int minStart,
+            out int minId,
+            out double avgStart)
+        {
+            totalCount = count;
+            totalMedals = 0;
+
+            if (count <= 0)
+            {
+                maxStart = 0;
+                maxId = 0;
+                minStart = 0;
+                minId = 0;
+                avgStart = 0;
+                return;
+            }
+
+            maxStart = startNumbers[0];
+            maxId = ids[0];
+            minStart = startNumbers[0];
+            minId = ids[0];
+            long sumStart = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                int currentStart = startNumbers[i];
+                sumStart += currentStart;
+
+                if (currentStart > maxStart)
+                {
+                    maxStart = currentStart;
+                    maxId = ids[i];
+                }
+
+                if (currentStart < minStart)
+                {
+                    minStart = currentStart;
+                    minId = ids[i];
+                }
+
+                if (!disqualified[i])
+                {
+                    string p = places[i].Trim();
+                    if (p == "1" || p == "2" || p == "3")
+                    {
+                        totalMedals++;
+                    }
+                }
+            }
+
+            avgStart = (double)sumStart / count;
+        }
+
+        static void ShowSummary(
+            int[] ids,
+            int[] startNumbers,
+            string[] places,
+            bool[] disqualified,
+            int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє. Немає даних для підрахунку підсумків.");
+                return;
+            }
+
+            CalculateSummaryInOnePass(
+                ids, startNumbers, places, disqualified, count,
+                out int totalCount,
+                out int totalMedals,
+                out int maxStart,
+                out int maxId,
+                out int minStart,
+                out int minId,
+                out double avgStart);
+
+            Console.WriteLine("=== Підсумки за змаганнями (за один прохід) ===");
+            Console.WriteLine($"Загальна кількість записів: {totalCount}");
+            Console.WriteLine($"Підсумкова величина (медальний залік — дійсних місць 1–3): {totalMedals}");
+            Console.WriteLine($"Найбільший стартовий номер: {maxStart} (запис №{maxId})");
+            Console.WriteLine($"Найменший стартовий номер: {minStart} (запис №{minId})");
+            Console.WriteLine($"Середній стартовий номер: {avgStart:F2}");
         }
 
         static void AddParticipantResult(
