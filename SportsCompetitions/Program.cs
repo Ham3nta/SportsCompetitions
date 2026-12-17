@@ -191,7 +191,7 @@ namespace SportsCompetitions
                         break;
 
                     case "12":
-                        Console.WriteLine("Поки не зроблено (зміна пароля буде в наступному кроці).");
+                        ChangePassword(hashes, currentUserIdx);
                         Pause();
                         break;
 
@@ -418,6 +418,35 @@ namespace SportsCompetitions
 
             Console.WriteLine("Помилка: неправильний логін або пароль.");
             return -1;
+        }
+
+        static void ChangePassword(int[] hashes, int currentUserIdx)
+        {
+            Console.WriteLine("=== Зміна пароля ===");
+            string currentPassword = ReadPassword("Введіть поточний пароль: ");
+
+            if (PasswordHash(currentPassword) != hashes[currentUserIdx])
+            {
+                Console.WriteLine("Помилка: поточний пароль введено неправильно.");
+                return;
+            }
+
+            string newPassword = ReadPassword("Введіть новий пароль (мінімум 4 символи): ");
+            if (newPassword.Length < 4)
+            {
+                Console.WriteLine("Помилка: новий пароль закороткий (потрібно щонайменше 4 символи).");
+                return;
+            }
+
+            string confirmPassword = ReadPassword("Повторіть новий пароль: ");
+            if (newPassword != confirmPassword)
+            {
+                Console.WriteLine("Помилка: введені паролі не збігаються. Зміну скасовано.");
+                return;
+            }
+
+            hashes[currentUserIdx] = PasswordHash(newPassword);
+            Console.WriteLine("Пароль успішно змінено.");
         }
 
         static void RunSymbolCodeExperiment()
