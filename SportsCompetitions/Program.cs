@@ -52,6 +52,28 @@ namespace SportsCompetitions
                         break;
 
                     case "3":
+                        SearchResultsMenu(
+                            ids, startNumbers, lastNames, teams, disciplineCodes,
+                            resultsText, places, dates, disqualified, count);
+                        Pause();
+                        break;
+
+                    case "4":
+                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        Pause();
+                        break;
+
+                    case "5":
+                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        Pause();
+                        break;
+
+                    case "6":
+                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        Pause();
+                        break;
+
+                    case "7":
                         SeedSampleResults(
                             ids, startNumbers, lastNames, teams, disciplineCodes,
                             resultsText, places, dates, disqualified,
@@ -59,17 +81,17 @@ namespace SportsCompetitions
                         Pause();
                         break;
 
-                    case "4":
+                    case "8":
                         ShowAbout();
                         Pause();
                         break;
 
-                    case "5":
+                    case "9":
                         RunTabulation();
                         Pause();
                         break;
 
-                    case "6":
+                    case "10":
                         RunTwoWayTable();
                         Pause();
                         break;
@@ -90,13 +112,17 @@ namespace SportsCompetitions
         static void ShowMenu()
         {
             Console.WriteLine("=== Спортивні змагання ===");
-            Console.WriteLine("1 - Показати всі записи");
-            Console.WriteLine("2 - Додати запис (результат учасника)");
-            Console.WriteLine("3 - Заповнити сховище тестовими даними (6 записів)");
-            Console.WriteLine("4 - Довідка про застосунок");
-            Console.WriteLine("5 - Табулювання функції (очки за дистанцію)");
-            Console.WriteLine("6 - Таблиця з двома входами (медальний залік команд)");
-            Console.WriteLine("0 - Вихід");
+            Console.WriteLine("1  - Показати всі записи");
+            Console.WriteLine("2  - Додати запис (результат учасника)");
+            Console.WriteLine("3  - Знайти за умовою (текст або діапазон)");
+            Console.WriteLine("4  - Змінити запис за номером");
+            Console.WriteLine("5  - Видалити запис за номером");
+            Console.WriteLine("6  - Підсумки (статистика за один прохід)");
+            Console.WriteLine("7  - Заповнити сховище тестовими даними (6 записів)");
+            Console.WriteLine("8  - Довідка про застосунок");
+            Console.WriteLine("9  - Табулювання функції (очки за дистанцію)");
+            Console.WriteLine("10 - Таблиця з двома входами (медальний залік команд)");
+            Console.WriteLine("0  - Вихід");
             Console.Write("Ваш вибір: ");
         }
 
@@ -214,6 +240,174 @@ namespace SportsCompetitions
                 }
 
                 Console.WriteLine("Помилка: введіть «так» або «ні».");
+            }
+        }
+
+        static int FindIndexById(int[] ids, int count, int id)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                if (ids[i] == id)
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        static void PrintTableHeader()
+        {
+            Console.WriteLine(
+                $"{"№",4} {"Старт",6} {"Прізвище",-16} {"Команда",-16} {"Дисц.",6} {"Результат",-14} {"Місце",-7} {"Дата",-12} {"Дискв.",7}");
+            Console.WriteLine(new string('-', 95));
+        }
+
+        static void PrintTableRow(
+            int id, int startNumber, string lastName, string team, int disciplineCode,
+            string resultText, string place, DateTime date, bool isDisqualified)
+        {
+            string dsqMark = isDisqualified ? "так" : "ні";
+            Console.WriteLine(
+                $"{id,4} {startNumber,6} {lastName,-16} {team,-16} {disciplineCode,6} {resultText,-14} {place,-7} {date:dd.MM.yyyy} {dsqMark,7}");
+        }
+
+        static void SearchResultsMenu(
+            int[] ids,
+            int[] startNumbers,
+            string[] lastNames,
+            string[] teams,
+            int[] disciplineCodes,
+            string[] resultsText,
+            string[] places,
+            DateTime[] dates,
+            bool[] disqualified,
+            int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє. Нічого шукати.");
+                return;
+            }
+
+            Console.WriteLine("=== Пошук записів ===");
+            Console.WriteLine("1 - За частиною тексту (прізвище або команда)");
+            Console.WriteLine("2 - За числовим діапазоном стартового номера");
+            Console.Write("Оберіть режим пошуку: ");
+            string mode = Console.ReadLine();
+            Console.WriteLine();
+
+            if (mode == "1")
+            {
+                string query = ReadNonEmptyText("Введіть частину прізвища або команди: ", 25);
+                SearchByText(
+                    ids, startNumbers, lastNames, teams, disciplineCodes,
+                    resultsText, places, dates, disqualified, count, query);
+            }
+            else if (mode == "2")
+            {
+                int from = ReadInt("Нижня межа стартового номера (1 - 9999): ", 1, 9999);
+                int to = ReadInt("Верхня межа стартового номера (1 - 9999): ", 1, 9999);
+
+                if (from > to)
+                {
+                    Console.WriteLine("Помилка: нижня межа не може бути більшою за верхню.");
+                    return;
+                }
+
+                SearchByStartNumberRange(
+                    ids, startNumbers, lastNames, teams, disciplineCodes,
+                    resultsText, places, dates, disqualified, count, from, to);
+            }
+            else
+            {
+                Console.WriteLine("Помилка: невідомий режим пошуку.");
+            }
+        }
+
+        static void SearchByText(
+            int[] ids,
+            int[] startNumbers,
+            string[] lastNames,
+            string[] teams,
+            int[] disciplineCodes,
+            string[] resultsText,
+            string[] places,
+            DateTime[] dates,
+            bool[] disqualified,
+            int count,
+            string query)
+        {
+            int foundCount = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                if (lastNames[i].Contains(query) || teams[i].Contains(query))
+                {
+                    if (foundCount == 0)
+                    {
+                        Console.WriteLine($"Результати пошуку за запитом «{query}»:");
+                        PrintTableHeader();
+                    }
+
+                    PrintTableRow(
+                        ids[i], startNumbers[i], lastNames[i], teams[i], disciplineCodes[i],
+                        resultsText[i], places[i], dates[i], disqualified[i]);
+                    foundCount++;
+                }
+            }
+
+            if (foundCount == 0)
+            {
+                Console.WriteLine($"За запитом «{query}» жодного запису не знайдено.");
+            }
+            else
+            {
+                Console.WriteLine(new string('-', 95));
+                Console.WriteLine($"Знайдено записів: {foundCount}.");
+            }
+        }
+
+        static void SearchByStartNumberRange(
+            int[] ids,
+            int[] startNumbers,
+            string[] lastNames,
+            string[] teams,
+            int[] disciplineCodes,
+            string[] resultsText,
+            string[] places,
+            DateTime[] dates,
+            bool[] disqualified,
+            int count,
+            int from,
+            int to)
+        {
+            int foundCount = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                if (startNumbers[i] >= from && startNumbers[i] <= to)
+                {
+                    if (foundCount == 0)
+                    {
+                        Console.WriteLine($"Учасники зі стартовими номерами від {from} до {to}:");
+                        PrintTableHeader();
+                    }
+
+                    PrintTableRow(
+                        ids[i], startNumbers[i], lastNames[i], teams[i], disciplineCodes[i],
+                        resultsText[i], places[i], dates[i], disqualified[i]);
+                    foundCount++;
+                }
+            }
+
+            if (foundCount == 0)
+            {
+                Console.WriteLine($"У діапазоні стартових номерів [{from}; {to}] записів не знайдено.");
+            }
+            else
+            {
+                Console.WriteLine(new string('-', 95));
+                Console.WriteLine($"Знайдено записів: {foundCount}.");
             }
         }
 
@@ -370,15 +564,13 @@ namespace SportsCompetitions
             }
 
             Console.WriteLine("=== Усі результати учасників змагань ===");
-            Console.WriteLine(
-                $"{"№",4} {"Старт",6} {"Прізвище",-16} {"Команда",-16} {"Дисц.",6} {"Результат",-14} {"Місце",-7} {"Дата",-12} {"Дискв.",7}");
-            Console.WriteLine(new string('-', 95));
+            PrintTableHeader();
 
             for (int i = 0; i < count; i++)
             {
-                string dsqMark = disqualified[i] ? "так" : "ні";
-                Console.WriteLine(
-                    $"{ids[i],4} {startNumbers[i],6} {lastNames[i],-16} {teams[i],-16} {disciplineCodes[i],6} {resultsText[i],-14} {places[i],-7} {dates[i]:dd.MM.yyyy} {dsqMark,7}");
+                PrintTableRow(
+                    ids[i], startNumbers[i], lastNames[i], teams[i], disciplineCodes[i],
+                    resultsText[i], places[i], dates[i], disqualified[i]);
             }
 
             int totalMedals = CalculateTotalMedals(places, disqualified, count);
