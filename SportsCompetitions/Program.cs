@@ -59,7 +59,9 @@ namespace SportsCompetitions
                         break;
 
                     case "4":
-                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        EditParticipantResult(
+                            ids, startNumbers, lastNames, teams, disciplineCodes,
+                            resultsText, places, dates, disqualified, count);
                         Pause();
                         break;
 
@@ -409,6 +411,177 @@ namespace SportsCompetitions
                 Console.WriteLine(new string('-', 95));
                 Console.WriteLine($"Знайдено записів: {foundCount}.");
             }
+        }
+
+        static void EditParticipantResult(
+            int[] ids,
+            int[] startNumbers,
+            string[] lastNames,
+            string[] teams,
+            int[] disciplineCodes,
+            string[] resultsText,
+            string[] places,
+            DateTime[] dates,
+            bool[] disqualified,
+            int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє. Немає записів для редагування.");
+                return;
+            }
+
+            int id = ReadInt("Введіть номер запису для редагування: ", 1, int.MaxValue);
+            int index = FindIndexById(ids, count, id);
+
+            if (index == -1)
+            {
+                Console.WriteLine($"Запису з номером №{id} не існує.");
+                return;
+            }
+
+            Console.WriteLine($"\n=== Редагування запису №{ids[index]} (порожній Enter залишає поле без змін) ===");
+
+            while (true)
+            {
+                Console.Write($"Стартовий номер [{startNumbers[index]}]: ");
+                string input = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(input))
+                {
+                    break;
+                }
+                if (int.TryParse(input.Trim(), out int newStart) && newStart >= 1 && newStart <= 9999)
+                {
+                    startNumbers[index] = newStart;
+                    break;
+                }
+                Console.WriteLine("Помилка: введіть ціле число від 1 до 9999 або натисніть Enter.");
+            }
+
+            while (true)
+            {
+                Console.Write($"Прізвище [{lastNames[index]}]: ");
+                string input = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(input))
+                {
+                    break;
+                }
+                string trimmed = input.Trim();
+                if (trimmed.Length <= 25)
+                {
+                    lastNames[index] = trimmed;
+                    break;
+                }
+                Console.WriteLine("Помилка: максимальна довжина прізвища — 25 символів.");
+            }
+
+            while (true)
+            {
+                Console.Write($"Команда [{teams[index]}]: ");
+                string input = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(input))
+                {
+                    break;
+                }
+                string trimmed = input.Trim();
+                if (trimmed.Length <= 25)
+                {
+                    teams[index] = trimmed;
+                    break;
+                }
+                Console.WriteLine("Помилка: максимальна довжина назви команди — 25 символів.");
+            }
+
+            while (true)
+            {
+                Console.Write($"Код дисципліни [{disciplineCodes[index]}]: ");
+                string input = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(input))
+                {
+                    break;
+                }
+                if (int.TryParse(input.Trim(), out int newCode) && newCode >= 1 && newCode <= 20)
+                {
+                    disciplineCodes[index] = newCode;
+                    break;
+                }
+                Console.WriteLine("Помилка: введіть ціле число від 1 до 20 або натисніть Enter.");
+            }
+
+            while (true)
+            {
+                Console.Write($"Час або результат [{resultsText[index]}]: ");
+                string input = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(input))
+                {
+                    break;
+                }
+                string trimmed = input.Trim();
+                if (trimmed.Length <= 18)
+                {
+                    resultsText[index] = trimmed;
+                    break;
+                }
+                Console.WriteLine("Помилка: максимальна довжина результату — 18 символів.");
+            }
+
+            while (true)
+            {
+                Console.Write($"Місце [{places[index]}]: ");
+                string input = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(input))
+                {
+                    break;
+                }
+                string trimmed = input.Trim();
+                if (trimmed.Length <= 8)
+                {
+                    places[index] = trimmed;
+                    break;
+                }
+                Console.WriteLine("Помилка: максимальна довжина поля місця — 8 символів.");
+            }
+
+            while (true)
+            {
+                Console.Write($"Дата змагання [{dates[index]:dd.MM.yyyy}]: ");
+                string input = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(input))
+                {
+                    break;
+                }
+                if (DateTime.TryParseExact(input.Trim(), "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime newDate))
+                {
+                    dates[index] = newDate;
+                    break;
+                }
+                Console.WriteLine("Помилка: введіть дату у форматі дд.мм.рррр або натисніть Enter.");
+            }
+
+            while (true)
+            {
+                string currentDsq = disqualified[index] ? "так" : "ні";
+                Console.Write($"Чи дискваліфікований [{currentDsq}] (так/ні): ");
+                string input = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(input))
+                {
+                    break;
+                }
+                string normalized = input.Trim().ToLower();
+                if (normalized == "так" || normalized == "т" || normalized == "yes" || normalized == "y")
+                {
+                    disqualified[index] = true;
+                    break;
+                }
+                if (normalized == "ні" || normalized == "н" || normalized == "no" || normalized == "n")
+                {
+                    disqualified[index] = false;
+                    break;
+                }
+                Console.WriteLine("Помилка: введіть «так», «ні» або натисніть Enter.");
+            }
+
+            Console.WriteLine($"\nЗапис №{ids[index]} успішно оновлено.");
         }
 
         static void AddParticipantResult(
