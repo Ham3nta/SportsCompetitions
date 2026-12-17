@@ -57,7 +57,17 @@ namespace SportsCompetitions
                         break;
 
                     case "7":
-                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        if (count == 0)
+                        {
+                            Console.WriteLine("Масив порожній: неможливо обчислити максимум.");
+                        }
+                        else
+                        {
+                            FindMaxResult(results, count, out double maxResult, out int maxNumber);
+                            Console.WriteLine("=== Статистика результатів ===");
+                            Console.WriteLine($"Найбільший результат: {maxResult:F2} балів");
+                            Console.WriteLine($"Порядковий номер у списку: {maxNumber}");
+                        }
                         Pause();
                         break;
 
@@ -278,6 +288,28 @@ namespace SportsCompetitions
             for (int i = 0; i < count; i++)
             {
                 Console.WriteLine($"{i + 1,5} {values[i],20:F2}");
+            }
+        }
+
+        static void FindMaxResult(double[] values, int count, out double maxValue, out int maxNumber)
+        {
+            if (count <= 0)
+            {
+                maxValue = 0;
+                maxNumber = 0;
+                return;
+            }
+
+            maxValue = values[0];
+            maxNumber = 1;
+
+            for (int i = 1; i < count; i++)
+            {
+                if (values[i] > maxValue)
+                {
+                    maxValue = values[i];
+                    maxNumber = i + 1;
+                }
             }
         }
     }
