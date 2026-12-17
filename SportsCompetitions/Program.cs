@@ -20,6 +20,7 @@ namespace SportsCompetitions
             bool[] userActive = new bool[UserCapacity];
             int userCount = 0;
             int nextUserId = 1;
+            int currentUserIdx = -1;
 
             SeedDefaultAdmin(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId, UserCapacity);
 
@@ -47,8 +48,51 @@ namespace SportsCompetitions
 
             while (running)
             {
-                ShowMenu();
-                string choice = Console.ReadLine();
+                if (currentUserIdx == -1)
+                {
+                    ShowAuthMenu();
+                    string authChoice = Normalize(Console.ReadLine());
+                    Console.WriteLine();
+
+                    switch (authChoice)
+                    {
+                        case "1":
+                            currentUserIdx = LoginUser(logins, hashes, userActive, userCount);
+                            if (currentUserIdx != -1)
+                            {
+                                Console.WriteLine($"Вітаємо, {fullNames[currentUserIdx]} ({roles[currentUserIdx]})!");
+                            }
+                            Pause();
+                            break;
+
+                        case "2":
+                            RegisterUser(
+                                userIds, logins, hashes, fullNames, roles, userActive,
+                                ref userCount, ref nextUserId, UserCapacity);
+                            Pause();
+                            break;
+
+                        case "3":
+                            RunSymbolCodeExperiment();
+                            Pause();
+                            break;
+
+                        case "0":
+                            running = false;
+                            Console.WriteLine("Роботу завершено. До побачення!");
+                            break;
+
+                        default:
+                            Console.WriteLine("Помилка: немає такого пункту меню. Спробуйте ще раз.");
+                            Pause();
+                            break;
+                    }
+
+                    continue;
+                }
+
+                ShowMenu(logins[currentUserIdx], roles[currentUserIdx]);
+                string choice = Normalize(Console.ReadLine());
                 Console.WriteLine();
 
                 switch (choice)
@@ -136,6 +180,12 @@ namespace SportsCompetitions
                         Pause();
                         break;
 
+                    case "12":
+                        Console.WriteLine($"Ви вийшли з облікового запису {logins[currentUserIdx]}.");
+                        currentUserIdx = -1;
+                        Pause();
+                        break;
+
                     case "0":
                         running = false;
                         Console.WriteLine("Роботу завершено. До побачення!");
@@ -149,9 +199,20 @@ namespace SportsCompetitions
             }
         }
 
-        static void ShowMenu()
+        static void ShowAuthMenu()
+        {
+            Console.WriteLine("=== Спортивні змагання (Авторизація) ===");
+            Console.WriteLine("1 - Увійти в систему");
+            Console.WriteLine("2 - Зареєструватися");
+            Console.WriteLine("3 - Дослід із кодами символів (ASCII, Unicode, UTF-8)");
+            Console.WriteLine("0 - Вихід");
+            Console.Write("Ваш вибір: ");
+        }
+
+        static void ShowMenu(string currentLogin, string currentRole)
         {
             Console.WriteLine("=== Спортивні змагання ===");
+            Console.WriteLine($"Користувач: {currentLogin} | Роль: {currentRole}");
             Console.WriteLine("1  - Показати всі записи");
             Console.WriteLine("2  - Додати запис (результат учасника)");
             Console.WriteLine("3  - Знайти за умовою (багатопольний пошук або діапазон)");
@@ -163,13 +224,14 @@ namespace SportsCompetitions
             Console.WriteLine("9  - Підсумки (статистика за один прохід)");
             Console.WriteLine("10 - Довідка про застосунок");
             Console.WriteLine("11 - Дослід із кодами символів (ASCII, Unicode, UTF-8)");
-            Console.WriteLine("0  - Вихід");
+            Console.WriteLine("12 - Вийти з облікового запису");
+            Console.WriteLine("0  - Вихід із програми");
             Console.Write("Ваш вибір: ");
         }
 
         static void Pause()
         {
-            Console.WriteLine("\nНатисніть будь-яку клавішу для повернення в меню...");
+            Console.WriteLine("\nНатисніть будь-яку клавішу для продовження...");
             Console.ReadKey(true);
             Console.Clear();
         }
@@ -231,6 +293,91 @@ namespace SportsCompetitions
                 userActive[0] = true;
                 userCount = 1;
             }
+        }
+
+        static string ReadLogin(string prompt, int minLen, int maxLen)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string login = Normalize(Console.ReadLine());
+
+                if (login.Length < minLen || login.Length > maxLen)
+                {
+                    Console.WriteLine($"Помилка: логін має містити від {minLen} до {maxLen} символів.");
+                    continue;
+                }
+
+                if (login.Contains(" "))
+                {
+                    Console.WriteLine("Помилка: логін не може містити пробіли.");
+                    continue;
+                }
+
+                return login;
+            }
+        }
+
+        static bool RegisterUser(
+            int[] userIds, string[] logins, int[] hashes, string[] fullNames,
+            string[] roles, bool[] userActive, ref int userCount, ref int nextUserId, int capacity)
+        {
+            if (userCount == capacity)
+            {
+                Console.WriteLine("Помилка: сховище користувачів заповнене.");
+                return false;
+            }
+
+            Console.WriteLine("=== Реєстрація нового користувача ===");
+            string login = ReadLogin("Логін (3 - 20 символів, без пробілів): ", 3, 20);
+
+            for (int i = 0; i < userCount; i++)
+            {
+                if (logins[i].ToLower() == login.ToLower())
+                {
+                    Console.WriteLine("Помилка: такий логін уже зайнятий.");
+                    return false;
+                }
+            }
+
+            string password = ReadPassword("Пароль (щонайменше 4 символи): ");
+            if (password.Length < 4)
+            {
+                Console.WriteLine("Помилка: пароль закороткий (потрібно мінімум 4 символи).");
+                return false;
+            }
+
+            string fullName = ReadPersonName("Прізвище та ім'я користувача: ", 40);
+
+            userIds[userCount] = nextUserId++;
+            logins[userCount] = login;
+            hashes[userCount] = PasswordHash(password);
+            fullNames[userCount] = fullName;
+            roles[userCount] = "користувач";
+            userActive[userCount] = true;
+            userCount++;
+
+            Console.WriteLine($"Користувача «{login}» успішно зареєстровано з роллю «користувач».");
+            return true;
+        }
+
+        static int LoginUser(string[] logins, int[] hashes, bool[] userActive, int userCount)
+        {
+            Console.WriteLine("=== Вхід у систему ===");
+            string login = ReadLogin("Логін: ", 1, 20);
+            string password = ReadPassword("Пароль: ");
+            int inputHash = PasswordHash(password);
+
+            for (int i = 0; i < userCount; i++)
+            {
+                if (logins[i].ToLower() == login.ToLower() && hashes[i] == inputHash && userActive[i])
+                {
+                    return i;
+                }
+            }
+
+            Console.WriteLine("Помилка: неправильний логін або пароль.");
+            return -1;
         }
 
         static void RunSymbolCodeExperiment()
