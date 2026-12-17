@@ -52,7 +52,17 @@ namespace SportsCompetitions
                         break;
 
                     case "6":
-                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        if (count == 0)
+                        {
+                            Console.WriteLine("Масив порожній: нічого видаляти.");
+                        }
+                        else
+                        {
+                            PrintValuesTable(results, count);
+                            int numberToDelete = ReadInt($"\nВведіть порядковий номер для видалення (1 - {count}): ", 1, count);
+                            RemoveAt(results, ref count, numberToDelete - 1);
+                            Console.WriteLine($"Залишилося записів у сховищі: {count}");
+                        }
                         Pause();
                         break;
 
@@ -271,6 +281,24 @@ namespace SportsCompetitions
             values[count] = newValue;
             count++;
             Console.WriteLine("Значення успішно додано до масиву.");
+        }
+
+        static void RemoveAt(double[] values, ref int count, int index)
+        {
+            if (index < 0 || index >= count)
+            {
+                Console.WriteLine("Помилка: некоректний номер елемента для видалення.");
+                return;
+            }
+
+            for (int i = index; i < count - 1; i++)
+            {
+                values[i] = values[i + 1];
+            }
+
+            values[count - 1] = 0;
+            count--;
+            Console.WriteLine($"Запис №{index + 1} успішно видалено.");
         }
 
         static void PrintValuesTable(double[] values, int count)
