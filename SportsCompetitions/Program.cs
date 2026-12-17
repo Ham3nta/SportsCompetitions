@@ -760,7 +760,7 @@ namespace SportsCompetitions
             }
 
             Console.WriteLine("=== Пошук записів ===");
-            Console.WriteLine("1 - За частиною тексту (прізвище або команда)");
+            Console.WriteLine("1 - За частиною тексту без урахування регістру (прізвище або команда)");
             Console.WriteLine("2 - За числовим діапазоном стартового номера");
             Console.Write("Оберіть режим пошуку: ");
             string mode = Normalize(Console.ReadLine());
@@ -768,14 +768,25 @@ namespace SportsCompetitions
 
             if (mode == "1")
             {
-                string query = ReadNonEmptyText("Введіть частину прізвища або команди: ", 40);
+                Console.Write("Введіть пошуковий запит: ");
+                string query = Normalize(Console.ReadLine());
+                if (query.Length == 0)
+                {
+                    Console.WriteLine("Помилка: пошуковий запит порожній. Нічого шукати.");
+                    return;
+                }
+
                 int foundCount = 0;
                 for (int i = 0; i < count; i++)
                 {
-                    if (lastNames[i].Contains(query) || teams[i].Contains(query))
+                    bool matchName = lastNames[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool matchTeam = teams[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+
+                    if (matchName || matchTeam)
                     {
                         if (foundCount == 0)
                         {
+                            Console.WriteLine($"Результати пошуку за запитом «{query}»:");
                             PrintTableHeader();
                         }
                         string dName = GetDisciplineName(discIds, discNames, discCount, disciplineCodes[i]);
@@ -785,7 +796,7 @@ namespace SportsCompetitions
                         foundCount++;
                     }
                 }
-                Console.WriteLine(foundCount == 0 ? "Нічого не знайдено." : $"Знайдено записів: {foundCount}.");
+                Console.WriteLine(foundCount == 0 ? $"За запитом «{query}» нічого не знайдено." : $"Знайдено записів: {foundCount}.");
             }
             else if (mode == "2")
             {
