@@ -11,6 +11,18 @@ namespace SportsCompetitions
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;
 
+            const int UserCapacity = 50;
+            int[] userIds = new int[UserCapacity];
+            string[] logins = new string[UserCapacity];
+            int[] hashes = new int[UserCapacity];
+            string[] fullNames = new string[UserCapacity];
+            string[] roles = new string[UserCapacity];
+            bool[] userActive = new bool[UserCapacity];
+            int userCount = 0;
+            int nextUserId = 1;
+
+            SeedDefaultAdmin(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId, UserCapacity);
+
             const int Capacity = 100;
             int[] ids = new int[Capacity];
             int[] startNumbers = new int[Capacity];
@@ -119,6 +131,11 @@ namespace SportsCompetitions
                         Pause();
                         break;
 
+                    case "11":
+                        RunSymbolCodeExperiment();
+                        Pause();
+                        break;
+
                     case "0":
                         running = false;
                         Console.WriteLine("Роботу завершено. До побачення!");
@@ -145,6 +162,7 @@ namespace SportsCompetitions
             Console.WriteLine("8  - Заповнити сховище тестовими даними");
             Console.WriteLine("9  - Підсумки (статистика за один прохід)");
             Console.WriteLine("10 - Довідка про застосунок");
+            Console.WriteLine("11 - Дослід із кодами символів (ASCII, Unicode, UTF-8)");
             Console.WriteLine("0  - Вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -154,6 +172,94 @@ namespace SportsCompetitions
             Console.WriteLine("\nНатисніть будь-яку клавішу для повернення в меню...");
             Console.ReadKey(true);
             Console.Clear();
+        }
+
+        static int PasswordHash(string password)
+        {
+            int hash = 7;
+            for (int i = 0; i < password.Length; i++)
+            {
+                hash = hash * 31 + (int)password[i];
+            }
+            return hash;
+        }
+
+        static string ReadPassword(string prompt)
+        {
+            Console.Write(prompt);
+            string password = "";
+
+            while (true)
+            {
+                ConsoleKeyInfo key = Console.ReadKey(true);
+
+                if (key.Key == ConsoleKey.Enter)
+                {
+                    Console.WriteLine();
+                    return password;
+                }
+
+                if (key.Key == ConsoleKey.Backspace)
+                {
+                    if (password.Length > 0)
+                    {
+                        password = password.Substring(0, password.Length - 1);
+                        Console.Write("\b \b");
+                    }
+                    continue;
+                }
+
+                if (!char.IsControl(key.KeyChar))
+                {
+                    password += key.KeyChar;
+                    Console.Write("*");
+                }
+            }
+        }
+
+        static void SeedDefaultAdmin(
+            int[] userIds, string[] logins, int[] hashes, string[] fullNames,
+            string[] roles, bool[] userActive, ref int userCount, ref int nextUserId, int capacity)
+        {
+            if (userCount == 0 && capacity > 0)
+            {
+                userIds[0] = nextUserId++;
+                logins[0] = "admin";
+                hashes[0] = PasswordHash("admin123");
+                fullNames[0] = "Головний суддя змагань";
+                roles[0] = "адміністратор";
+                userActive[0] = true;
+                userCount = 1;
+            }
+        }
+
+        static void RunSymbolCodeExperiment()
+        {
+            Console.WriteLine("=== Дослід із кодами символів (Unicode та UTF-8) ===");
+            Console.Write("Введіть рядок для аналізу (або натисніть Enter для прикладу): ");
+            string text = Console.ReadLine();
+
+            if (string.IsNullOrEmpty(text))
+            {
+                text = "Run №1 — Біг 🏅";
+            }
+
+            Console.WriteLine($"\nАналіз рядка: «{text}»");
+            Console.WriteLine($"{"Елемент",-10} {"Код Unicode",14} {"Байт у UTF-8",15}");
+            Console.WriteLine(new string('-', 42));
+
+            TextElementEnumerator enumerator = StringInfo.GetTextElementEnumerator(text);
+            while (enumerator.MoveNext())
+            {
+                string element = enumerator.GetTextElement();
+                int codePoint = char.ConvertToUtf32(element, 0);
+                int utf8Bytes = Encoding.UTF8.GetByteCount(element);
+                Console.WriteLine($"{element,-10} {codePoint,14} {utf8Bytes,15}");
+            }
+
+            Console.WriteLine(new string('-', 42));
+            Console.WriteLine($"Довжина у символах (Length / UTF-16): {text.Length}");
+            Console.WriteLine($"Загальний обсяг у байтах (UTF-8): {Encoding.UTF8.GetByteCount(text)}");
         }
 
         static string Normalize(string input)
