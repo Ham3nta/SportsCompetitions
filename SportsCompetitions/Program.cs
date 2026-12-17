@@ -22,7 +22,7 @@ namespace SportsCompetitions
                 {
                     case "1": ShowAbout(); Pause(); break;
                     case "2": RunTabulation(); Pause(); break;
-                    case "3": ShowTwoWayTable(); Pause(); break;
+                    case "3": RunTwoWayTable(); Pause(); break;
                     case "0": running = false; Console.WriteLine("Роботу завершено. До побачення!"); break;
                     default: Console.WriteLine("Помилка: немає такого пункту меню. Спробуйте ще раз."); Pause(); break;
                 }
@@ -139,30 +139,17 @@ namespace SportsCompetitions
             PrintTabulationTable(from, to, step);
         }
 
-        static void ShowTwoWayTable()
+        static int CalculateCellScore(int row, int col)
         {
-            Console.WriteLine("=== Таблиця очок: Команди x Дисципліни ===");
+            return (row * 3 + col * 2) % 10 + 1;
+        }
 
-            Console.Write("Введіть кількість команд (рядків): ");
-            if (!int.TryParse(Console.ReadLine(), out int rows) || rows <= 0)
-            {
-                Console.WriteLine("Помилка: кількість рядків має бути додатним цілим числом.");
-                return;
-            }
-
-            Console.Write("Введіть кількість дисциплін (стовпців): ");
-            if (!int.TryParse(Console.ReadLine(), out int cols) || cols <= 0)
-            {
-                Console.WriteLine("Помилка: кількість стовпців має бути додатним цілим числом.");
-                return;
-            }
-
-            Console.WriteLine();
-
+        static void PrintTwoWayTable(int rows, int cols)
+        {
             int[] colSums = new int[cols];
             int totalSum = 0;
 
-            Console.Write($"{"Команда \\ Дисц.",-18}");
+            Console.Write($"\n{"Команда \\ Дисц.",-18}");
             for (int col = 1; col <= cols; col++)
             {
                 Console.Write($"{"Дисц. " + col,10}");
@@ -178,7 +165,7 @@ namespace SportsCompetitions
 
                 for (int col = 1; col <= cols; col++)
                 {
-                    int score = (row * 3 + col * 2) % 10 + 1;
+                    int score = CalculateCellScore(row, col);
                     rowSum += score;
                     colSums[col - 1] += score;
                     Console.Write($"{score,10}");
@@ -196,6 +183,16 @@ namespace SportsCompetitions
                 Console.Write($"{colSums[col],10}");
             }
             Console.WriteLine($"{totalSum,12}");
+        }
+
+        static void RunTwoWayTable()
+        {
+            Console.WriteLine("=== Таблиця очок: Команди x Дисципліни ===");
+
+            int rows = ReadInt("Введіть кількість команд (1 - 20): ", 1, 20);
+            int cols = ReadInt("Введіть кількість дисциплін (1 - 15): ", 1, 15);
+
+            PrintTwoWayTable(rows, cols);
         }
     }
 }
