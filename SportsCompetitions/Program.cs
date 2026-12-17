@@ -10,6 +10,10 @@ namespace SportsCompetitions
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;
 
+            const int Capacity = 100;
+            double[] results = new double[Capacity];
+            int count = 0;
+
             bool running = true;
 
             while (running)
@@ -20,11 +24,57 @@ namespace SportsCompetitions
 
                 switch (choice)
                 {
-                    case "1": ShowAbout(); Pause(); break;
-                    case "2": RunTabulation(); Pause(); break;
-                    case "3": RunTwoWayTable(); Pause(); break;
-                    case "0": running = false; Console.WriteLine("Роботу завершено. До побачення!"); break;
-                    default: Console.WriteLine("Помилка: немає такого пункту меню. Спробуйте ще раз."); Pause(); break;
+                    case "1":
+                        ShowAbout();
+                        Pause();
+                        break;
+
+                    case "2":
+                        RunTabulation();
+                        Pause();
+                        break;
+
+                    case "3":
+                        RunTwoWayTable();
+                        Pause();
+                        break;
+
+                    case "4":
+                        double newVal = ReadDouble("Введіть результат учасника (бали, 0.1 - 1000): ", 0.1, 1000.0);
+                        AddValue(results, ref count, newVal, Capacity);
+                        Console.WriteLine($"Поточна кількість записів у сховищі: {count}");
+                        Pause();
+                        break;
+
+                    case "5":
+                        PrintValuesTable(results, count);
+                        Pause();
+                        break;
+
+                    case "6":
+                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        Pause();
+                        break;
+
+                    case "7":
+                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        Pause();
+                        break;
+
+                    case "8":
+                        Console.WriteLine("Поки не зроблено (буде в наступному кроці).");
+                        Pause();
+                        break;
+
+                    case "0":
+                        running = false;
+                        Console.WriteLine("Роботу завершено. До побачення!");
+                        break;
+
+                    default:
+                        Console.WriteLine("Помилка: немає такого пункту меню. Спробуйте ще раз.");
+                        Pause();
+                        break;
                 }
             }
         }
@@ -35,6 +85,11 @@ namespace SportsCompetitions
             Console.WriteLine("1 - Довідка про застосунок");
             Console.WriteLine("2 - Табулювання функції (очки за дистанцію)");
             Console.WriteLine("3 - Таблиця з двома входами (медальний залік команд)");
+            Console.WriteLine("4 - Додати результат учасника до масиву");
+            Console.WriteLine("5 - Показати таблицю збережених результатів");
+            Console.WriteLine("6 - Видалити результат за номером");
+            Console.WriteLine("7 - Показати статистику (найбільший результат)");
+            Console.WriteLine("8 - Дослід: передавання int без ref та масиву");
             Console.WriteLine("0 - Вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -193,6 +248,37 @@ namespace SportsCompetitions
             int cols = ReadInt("Введіть кількість дисциплін (1 - 15): ", 1, 15);
 
             PrintTwoWayTable(rows, cols);
+        }
+
+        static void AddValue(double[] values, ref int count, double newValue, int capacity)
+        {
+            if (count >= capacity)
+            {
+                Console.WriteLine("Помилка: сховище заповнене (досягнуто ліміт 100 записів).");
+                return;
+            }
+
+            values[count] = newValue;
+            count++;
+            Console.WriteLine("Значення успішно додано до масиву.");
+        }
+
+        static void PrintValuesTable(double[] values, int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Масив результатів порожній. Спочатку додайте значення.");
+                return;
+            }
+
+            Console.WriteLine("=== Збережені результати учасників ===");
+            Console.WriteLine($"{"№",5} {"Результат (бали)",20}");
+            Console.WriteLine(new string('-', 26));
+
+            for (int i = 0; i < count; i++)
+            {
+                Console.WriteLine($"{i + 1,5} {values[i],20:F2}");
+            }
         }
     }
 }
