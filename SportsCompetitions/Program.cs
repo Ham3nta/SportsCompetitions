@@ -137,7 +137,7 @@ namespace SportsCompetitions
             Console.WriteLine("=== Спортивні змагання ===");
             Console.WriteLine("1  - Показати всі записи");
             Console.WriteLine("2  - Додати запис (результат учасника)");
-            Console.WriteLine("3  - Знайти за умовою (текст або діапазон)");
+            Console.WriteLine("3  - Знайти за умовою (багатопольний пошук або діапазон)");
             Console.WriteLine("4  - Змінити запис за номером");
             Console.WriteLine("5  - Видалити запис за номером");
             Console.WriteLine("6  - Зведена таблиця (дисципліни x місяці)");
@@ -748,6 +748,15 @@ namespace SportsCompetitions
                 $"{id,4} {startNumber,6} {Fit(lastName, 15)} {Fit(team, 15)} {Fit(disciplineName, 20)} {Fit(resultText, 12)} {Fit(place, 6)} {date:dd.MM.yyyy} {dsqMark,6}");
         }
 
+        static bool MatchesText(string source, string query, bool startsWithOnly)
+        {
+            if (startsWithOnly)
+            {
+                return source.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+            }
+            return source.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         static void SearchResultsMenu(
             int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
             string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count,
@@ -760,7 +769,7 @@ namespace SportsCompetitions
             }
 
             Console.WriteLine("=== Пошук записів ===");
-            Console.WriteLine("1 - За частиною тексту без урахування регістру (прізвище або команда)");
+            Console.WriteLine("1 - За текстовим запитом (у всіх текстових полях запису)");
             Console.WriteLine("2 - За числовим діапазоном стартового номера");
             Console.Write("Оберіть режим пошуку: ");
             string mode = Normalize(Console.ReadLine());
@@ -768,6 +777,20 @@ namespace SportsCompetitions
 
             if (mode == "1")
             {
+                Console.WriteLine("Режим зіставлення:");
+                Console.WriteLine("1 - Будь-де в рядку (IndexOf без регістру)");
+                Console.WriteLine("2 - Тільки з початку значення (StartsWith без регістру)");
+                Console.Write("Ваш вибір: ");
+                string matchMode = Normalize(Console.ReadLine());
+
+                if (matchMode != "1" && matchMode != "2")
+                {
+                    Console.WriteLine("Помилка: невідомий режим зіставлення.");
+                    return;
+                }
+
+                bool startsWithOnly = matchMode == "2";
+
                 Console.Write("Введіть пошуковий запит: ");
                 string query = Normalize(Console.ReadLine());
                 if (query.Length == 0)
@@ -779,24 +802,57 @@ namespace SportsCompetitions
                 int foundCount = 0;
                 for (int i = 0; i < count; i++)
                 {
-                    bool matchName = lastNames[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
-                    bool matchTeam = teams[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+                    string dName = GetDisciplineName(discIds, discNames, discCount, disciplineCodes[i]);
+                    string matchedFields = "";
 
-                    if (matchName || matchTeam)
+                    if (MatchesText(lastNames[i], query, startsWithOnly))
+                    {
+                        matchedFields += "Прізвище";
+                    }
+                    if (MatchesText(teams[i], query, startsWithOnly))
+                    {
+                        matchedFields += (matchedFields.Length > 0 ? ", " : "") + "Команда";
+                    }
+                    if (MatchesText(dName, query, startsWithOnly))
+                    {
+                        matchedFields += (matchedFields.Length > 0 ? ", " : "") + "Дисципліна";
+                    }
+                    if (MatchesText(resultsText[i], query, startsWithOnly))
+                    {
+                        matchedFields += (matchedFields.Length > 0 ? ", " : "") + "Результат";
+                    }
+                    if (MatchesText(places[i], query, startsWithOnly))
+                    {
+                        matchedFields += (matchedFields.Length > 0 ? ", " : "") + "Місце";
+                    }
+
+                    if (matchedFields.Length > 0)
                     {
                         if (foundCount == 0)
                         {
-                            Console.WriteLine($"Результати пошуку за запитом «{query}»:");
-                            PrintTableHeader();
+                            string modeDesc = startsWithOnly ? "з початку значення" : "будь-де в рядку";
+                            Console.WriteLine($"\nРезультати пошуку за запитом «{query}» ({modeDesc}):");
+                            Console.WriteLine(
+                                $"{"№",4} {"Старт",6} {"Прізвище",-15} {"Команда",-15} {"Дисципліна",-20} {"Результат",-12} {"Місце",-6} {"Дата",-11} {"Дискв.",6} | {"Збіг у полі"}");
+                            Console.WriteLine(new string('-', 125));
                         }
-                        string dName = GetDisciplineName(discIds, discNames, discCount, disciplineCodes[i]);
-                        PrintTableRow(
-                            ids[i], startNumbers[i], lastNames[i], teams[i], dName,
-                            resultsText[i], places[i], dates[i], disqualified[i]);
+
+                        string dsqMark = disqualified[i] ? "так" : "ні";
+                        Console.WriteLine(
+                            $"{ids[i],4} {startNumbers[i],6} {Fit(lastNames[i], 15)} {Fit(teams[i], 15)} {Fit(dName, 20)} {Fit(resultsText[i], 12)} {Fit(places[i], 6)} {dates[i]:dd.MM.yyyy} {dsqMark,6} | {matchedFields}");
                         foundCount++;
                     }
                 }
-                Console.WriteLine(foundCount == 0 ? $"За запитом «{query}» нічого не знайдено." : $"Знайдено записів: {foundCount}.");
+
+                if (foundCount == 0)
+                {
+                    Console.WriteLine($"За запитом «{query}» нічого не знайдено.");
+                }
+                else
+                {
+                    Console.WriteLine(new string('-', 125));
+                    Console.WriteLine($"Знайдено записів: {foundCount}.");
+                }
             }
             else if (mode == "2")
             {
