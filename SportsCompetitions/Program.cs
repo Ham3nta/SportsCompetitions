@@ -7,6 +7,8 @@ namespace SportsCompetitions
 {
     internal class Program
     {
+        const string CsvSeparator = ";";
+
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -126,10 +128,13 @@ namespace SportsCompetitions
                         }
                         break;
                     case "9":
+                        CsvMenu(role, ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, ref count, ref nextId, Capacity, discIds, discNames, discCount, ref hasUnsavedChanges);
+                        break;
+                    case "10":
                         if (ManageDisciplinesMenu(role, discIds, discNames, discActive, ref discCount, ref nextDiscId, DiscCapacity))
                             hasUnsavedChanges = true;
                         break;
-                    case "10":
+                    case "11":
                         if (RequireAdmin(role))
                         {
                             if (discCount == 0)
@@ -138,20 +143,20 @@ namespace SportsCompetitions
                             hasUnsavedChanges = true;
                         }
                         break;
-                    case "11":
+                    case "12":
                         ShowSummary(ids, startNumbers, places, disqualified, count);
                         break;
-                    case "12":
+                    case "13":
                         ShowAbout();
                         break;
-                    case "13":
+                    case "14":
                         RunSymbolCodeExperiment();
                         break;
-                    case "14":
+                    case "15":
                         if (ChangePassword(hashes, currentUserIdx))
                             hasUnsavedChanges = true;
                         break;
-                    case "15":
+                    case "16":
                         Console.WriteLine($"Ви вийшли з облікового запису {logins[currentUserIdx]}.");
                         currentUserIdx = -1;
                         break;
@@ -170,6 +175,86 @@ namespace SportsCompetitions
                 }
                 Pause();
             }
+        }
+
+        static string Escape(string value)
+        {
+            if (value == null) return "";
+            bool needQuotes = value.Contains(CsvSeparator) || value.Contains("\"") || value.Contains("\n") || value.Contains("\r");
+            if (!needQuotes) return value;
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        }
+
+        static void ExportCsv(
+            int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
+            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified, int count,
+            int[] discIds, string[] discNames, int discCount)
+        {
+            string path = PathTo("records.csv");
+            string[] lines = new string[count + 1];
+
+            lines[0] = string.Join(
+                CsvSeparator,
+                "Номер", "Стартовий_номер", "Прізвище", "Команда", "Код_дисципліни",
+                "Дисципліна", "Результат", "Місце", "Дата", "Дискваліфікований");
+
+            for (int i = 0; i < count; i++)
+            {
+                string dName = GetDisciplineName(discIds, discNames, discCount, disciplineCodes[i]);
+                lines[i + 1] = string.Join(
+                    CsvSeparator,
+                    ids[i].ToString(CultureInfo.InvariantCulture),
+                    startNumbers[i].ToString(CultureInfo.InvariantCulture),
+                    Escape(lastNames[i]),
+                    Escape(teams[i]),
+                    disciplineCodes[i].ToString(CultureInfo.InvariantCulture),
+                    Escape(dName),
+                    Escape(resultsText[i]),
+                    Escape(places[i]),
+                    dates[i].ToString("dd.MM.yyyy", CultureInfo.InvariantCulture),
+                    disqualified[i] ? "1" : "0");
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Вивантажено записів у CSV: {count}.");
+                Console.WriteLine($"Файл: {path}");
+            }
+            catch (DirectoryNotFoundException)
+            {
+                Console.WriteLine("Помилка: теку для збереження файлу не знайдено.");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Console.WriteLine("Помилка: немає прав на запис у файл records.csv.");
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося записати CSV: {e.Message}");
+                Console.WriteLine("Можливо, файл records.csv зараз відкритий в Excel.");
+            }
+        }
+
+        static void CsvMenu(
+            string role,
+            int[] ids, int[] startNumbers, string[] lastNames, string[] teams, int[] disciplineCodes,
+            string[] resultsText, string[] places, DateTime[] dates, bool[] disqualified,
+            ref int count, ref int nextId, int capacity,
+            int[] discIds, string[] discNames, int discCount, ref bool hasUnsavedChanges)
+        {
+            if (!RequireAdmin(role)) return;
+            Console.WriteLine("=== Обмін даними у форматі CSV ===");
+            Console.Write("1 - Експортувати у records.csv | 2 - Імпортувати з records.csv: ");
+            string sub = Normalize(Console.ReadLine());
+            Console.WriteLine();
+
+            if (sub == "1")
+                ExportCsv(ids, startNumbers, lastNames, teams, disciplineCodes, resultsText, places, dates, disqualified, count, discIds, discNames, discCount);
+            else if (sub == "2")
+                Console.WriteLine("Імпорт CSV буде додано у наступному кроці.");
+            else
+                Console.WriteLine("Помилка: невідомий режим CSV.");
         }
 
         static void ConfirmExitAndSave(
@@ -212,8 +297,8 @@ namespace SportsCompetitions
             if (IsAdmin(role)) Console.WriteLine("4 - Змінити запис\n5 - Видалити запис");
             Console.WriteLine("6 - Зведена таблиця (дисципліни x місяці)");
             if (IsAdmin(role))
-                Console.WriteLine("7 - Зберегти всі дані у файли\n8 - Завантажити всі дані з файлів\n9 - Довідник дисциплін\n10 - Тестові дані");
-            Console.WriteLine("11 - Підсумки | 12 - Довідка | 13 - Дослід із кодами | 14 - Змінити пароль | 15 - Вийти з акаунта | 0 - Вихід");
+                Console.WriteLine("7 - Зберегти всі дані у файли\n8 - Завантажити всі дані з файлів\n9 - Експорт та імпорт CSV\n10 - Довідник дисциплін\n11 - Тестові дані");
+            Console.WriteLine("12 - Підсумки | 13 - Довідка | 14 - Дослід із кодами | 15 - Змінити пароль | 16 - Вийти з акаунта | 0 - Вихід");
             Console.Write("Ваш вибір: ");
         }
 
